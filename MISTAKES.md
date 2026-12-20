@@ -123,3 +123,18 @@ whether the problem is solved.
   says: smoke for 5 hours. How far off can that be?", with the last step saying what changed between the
   cooks. Check that a question's premise matches where its answer
   comes from before building the reveal.
+
+## Basics: the page shook between words — solved on the third pass
+
+- **Symptom:** opening "Internal" then "Stall" made the screen jump.
+- **Fix 1 (partial):** the word card was 25px taller for the longer texts, and the grill is centred
+  beside that column, so both it and the step row moved. All four texts now share one grid cell (only the
+  open one visible), so the card is always as tall as the longest. **Measured:** card height constant,
+  but the step row still moved 26px on the fourth word.
+- **Fix 2 (partial):** the count line grew from "3 of 4 read." to "4 of 4 read. The guess is still open."
+  and wrapped. The count is now only the count; what is left moved to Pip's line. **Measured:** fixed at
+  1280 and 1440; at 1024 and 390 it still moved 27px, because Pip's new line wrapped to two lines.
+- **Fix 3:** every Pip line on this step is short enough for one line at 390px. **Measured:** tab list
+  and step row positions identical through the guess and all four words at 1280, 1440, 1024 and 390.
+- **Lesson:** one symptom had three causes, each visible only after the one before was removed. Measure
+  the whole sequence at every width after each change; an e2e test now does.

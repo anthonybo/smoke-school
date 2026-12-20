@@ -28,17 +28,20 @@ export const openingQuestion = "The recipe says: smoke for 5 hours. How far off 
 export const basicsText = {
   guessHeading: "First, a guess",
   guessLegend: openingQuestion,
-  /** Pip before the guess, and after it. Neither says what the answer is: the last step does. */
+  /**
+   * Pip before the guess, and after it. Neither says what the answer is: the last step does. All of
+   * Pip's lines on this step are short enough for one line on a phone, so the page never shifts under
+   * the learner when one replaces another.
+   */
   pipBeforeGuess: "Just a guess for now.",
-  pipAfterGuess: "Noted. Your cooks settle it at the end.",
+  pipAfterGuess: "Noted. Back to it later.",
   wordsHeading: "Then four words",
   read: (n: number, total: number) => `${n} of ${total} read.`,
   readMark: "read",
-  /** After the count, once all four are read. */
+  /** Pip, when all four words are read and the guess is not made. */
   guessLeft: "The guess is still open.",
-  nowCook: "Now we cook.",
-  /** Announced when the step is finished. */
-  allDone: "That's the basics. Now we cook.",
+  /** Pip, and the announcement, when the step is finished. */
+  allDone: "Basics done. Now we cook.",
   grillLabel: "Pellet grill with the lid open, ribs on the grate, the pit temperature on the controller, and Pip the probe in the ribs showing their internal temperature",
 };
 

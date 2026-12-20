@@ -12,7 +12,7 @@
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white">
   <img alt="WCAG 2.1 AA" src="https://img.shields.io/badge/WCAG-2.1%20AA-2FB673?style=flat-square">
-  <img alt="81 unit tests, 52 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-81%20unit%20%C2%B7%2052%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
+  <img alt="81 unit tests, 53 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-81%20unit%20%C2%B7%2053%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
 </p>
 
 <p align="center">

@@ -11,7 +11,6 @@ interface Props {
   /** Terms opened so far; each gets a tick and "(read)" in its name. */
   seen: readonly TermId[];
   onOpen: (id: TermId) => void;
-  guessMade: boolean;
   /** The card under the tabs, so the step can tell when it has been on screen. */
   cardRef: React.Ref<HTMLDivElement>;
 }
@@ -21,12 +20,11 @@ interface Props {
  * instead of four accordions: the reading stays in one place, and the ticks show how little is left.
  * Tabs pattern: arrow keys move and open, Tab goes from the open tab to its card.
  */
-export function TermTabs({ open, seen, onOpen, guessMade, cardRef }: Props) {
+export function TermTabs({ open, seen, onOpen, cardRef }: Props) {
   const id = useId();
   const tabs = useRef<Partial<Record<TermId, HTMLButtonElement | null>>>({});
   const openIndex = TERMS.findIndex((t) => t.id === open);
   const term = TERMS[openIndex]!;
-  const allRead = seen.length === TERMS.length;
 
   function onKeyDown(e: React.KeyboardEvent, index: number) {
     const to = tabForKey(e.key, index, TERMS.length);
@@ -44,8 +42,9 @@ export function TermTabs({ open, seen, onOpen, guessMade, cardRef }: Props) {
           {basicsText.wordsHeading}
         </h2>
         <p className="font-extrabold">
+          {/* Just the count: a longer line here wrapped on the fourth word and pushed the page down. What
+              is left to do is Pip's line. */}
           {basicsText.read(seen.length, TERMS.length)}
-          {allRead ? ` ${guessMade ? basicsText.nowCook : basicsText.guessLeft}` : null}
         </p>
       </div>
       <div>
@@ -106,7 +105,16 @@ export function TermTabs({ open, seen, onOpen, guessMade, cardRef }: Props) {
           </h3>
           {/* Stacked in a narrow column; side by side where the card is wide (tablets). */}
           <div className="flex flex-col gap-2 sm:max-lg:flex-row sm:max-lg:items-end sm:max-lg:gap-8">
-            <p className="text-lg leading-snug sm:max-lg:flex-1 sm:max-lg:self-start">{term.body}</p>
+            {/* All four texts share one grid cell and only the open one shows, so the card is always as
+                tall as the longest. Otherwise it grew a line between words, and the grill and the step
+                row jumped with it. */}
+            <div className="grid sm:max-lg:flex-1 sm:max-lg:self-start">
+              {TERMS.map((t) => (
+                <p key={t.id} aria-hidden={t.id === term.id ? undefined : true} className={`col-start-1 row-start-1 text-lg leading-snug ${t.id === term.id ? "" : "invisible"}`}>
+                  {t.body}
+                </p>
+              ))}
+            </div>
             {/* Smaller on a short laptop screen, where the longest card would push the step row off the bottom. */}
             <div className="w-full max-w-[16rem] pt-1 sm:max-lg:w-[16rem] sm:max-lg:shrink-0 short-xl:max-w-[9rem] short-xl:pt-0">
               <MiniCurve kind={term.id} />

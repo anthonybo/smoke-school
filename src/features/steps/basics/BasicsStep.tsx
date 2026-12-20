@@ -90,6 +90,10 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
     finishIfDone(opening, nowSeen);
   }
 
+  // Pip says what is left: nothing yet, the guess (all four words read without one), or that it's time to cook.
+  const allRead = shownSeen.length === ALL_TERMS.length;
+  const pipLine = !opening ? (allRead ? basicsText.guessLeft : basicsText.pipBeforeGuess) : allRead ? basicsText.allDone : basicsText.pipAfterGuess;
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-y-5 short-xl:gap-y-3">
       {/* z-20: this corner overlaps the header's (empty) right end, which would otherwise take the taps. */}
@@ -107,7 +111,7 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
             onChange={guess}
           />
         </div>
-        <GuideBubble text={opening ? basicsText.pipAfterGuess : basicsText.pipBeforeGuess} />
+        <GuideBubble text={pipLine} />
       </section>
       <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:-mt-16 lg:self-center">
         <PelletGrill
@@ -121,7 +125,7 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
         />
       </div>
       <div className="min-w-0 lg:col-start-2 lg:row-start-2">
-        <TermTabs open={open} seen={shownSeen} onOpen={openTerm} guessMade={opening !== undefined} cardRef={cardRef} />
+        <TermTabs open={open} seen={shownSeen} onOpen={openTerm} cardRef={cardRef} />
       </div>
     </div>
   );

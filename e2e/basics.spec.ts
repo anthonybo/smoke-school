@@ -5,7 +5,7 @@ import { gotoReady } from "./helpers";
 const SAVED = "smoke-school:progress";
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), SAVED);
 const guess = (page: Page, name: string) => page.getByRole("radio", { name });
-const ACK = "Noted. Your cooks settle it at the end.";
+const ACK = "Noted. Back to it later.";
 // Pip's visible line (the same words also go through the status region).
 const ack = (page: Page) => page.locator("p", { hasText: ACK });
 
@@ -72,14 +72,15 @@ test("the step is done only after the guess and all four words, and nothing is l
     await expect(page.getByRole("tab", { name: new RegExp(`^${term}`) })).toBeFocused();
     await expect(page.getByRole("tabpanel")).toContainText(term, { ignoreCase: true });
   }
-  await expect(page.getByText("4 of 4 read. The guess is still open.")).toBeVisible();
+  await expect(page.getByText("4 of 4 read.")).toBeVisible();
+  await expect(page.getByText("The guess is still open.")).toBeVisible();
   // All four words without the guess is not done.
   expect((await saved(page))?.completed ?? []).toEqual([]);
 
   await guess(page, "A few minutes").focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText("4 of 4 read. Now we cook.")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("That's the basics. Now we cook.");
+  await expect(page.getByText("4 of 4 read.")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Basics done. Now we cook.");
   await expect.poll(() => saved(page)).toMatchObject({ completed: ["basics"], notes: { opening: "minutes" } });
 
   await page.getByRole("link", { name: /^Next: Wings/ }).focus();
@@ -122,4 +123,22 @@ test("no axe violations with a guess made and a word open", async ({ page }) => 
   await expect(page.getByRole("tabpanel")).toContainText("A wrap pushes through.");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+});
+
+// The card once grew a line between words, the read count wrapped on the fourth, and Pip's lines wrapped
+// on a phone; each pushed the grill and the step row around under the learner.
+test("nothing below moves when a guess is made or a word is opened", async ({ page }) => {
+  await gotoReady(page, "/learn/basics");
+  const positions = () =>
+    page.evaluate(() => {
+      const top = (el: Element | null | undefined) => Math.round((el?.getBoundingClientRect().top ?? 0) + window.scrollY);
+      return { tabs: top(document.querySelector("[role=tablist]")), stepRow: top([...document.querySelectorAll("nav")].at(-1)) };
+    });
+  const before = await positions();
+  await guess(page, "Half an hour").check({ force: true });
+  expect(await positions()).toEqual(before);
+  for (const term of ["Internal temperature", "The stall", "Carryover", "Pit temperature"]) {
+    await page.getByRole("tab", { name: new RegExp(`^${term}`) }).click();
+    expect(await positions(), term).toEqual(before);
+  }
 });

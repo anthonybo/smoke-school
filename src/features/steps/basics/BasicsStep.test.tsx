@@ -51,12 +51,13 @@ describe("BasicsStep", () => {
     await renderStep();
     // The first term starts open; open the other three.
     for (const t of TERMS.slice(1)) fireEvent.click(tab(t.term));
-    expect(screen.getByText(/4 of 4 read/)).toHaveTextContent(basicsText.guessLeft);
+    expect(screen.getByText(/4 of 4 read/)).toBeInTheDocument();
+    expect(screen.getByText(basicsText.guessLeft)).toBeInTheDocument();
     await act(async () => {});
     expect(saved().completed).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: "A few minutes" }));
     await waitFor(() => expect(saved().completed).toEqual(["basics"]));
-    expect(screen.getByText(/4 of 4 read/)).toHaveTextContent(basicsText.nowCook);
+    expect(screen.getAllByText(basicsText.allDone).length).toBeGreaterThan(0);
   });
 
   it("is not complete with the guess alone", async () => {
