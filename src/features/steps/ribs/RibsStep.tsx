@@ -19,8 +19,8 @@ import { CUTS } from "@/lib/sim/cuts";
 import { evaluateRibs } from "@/lib/sim/evaluate";
 import { ribsGuessOptions, ribsGuessResult } from "@/lib/sim/guess";
 import { simulateCook } from "@/lib/sim/model";
-import { RIBS_DONE_F, RIBS_PIT_OPTIONS, ribsPlan } from "@/lib/sim/plans";
-import type { CookResult, WrapKind } from "@/lib/sim/types";
+import { RIBS_DONE_F, RIBS_METHOD_WRAP, RIBS_PIT_OPTIONS, ribsPlan } from "@/lib/sim/plans";
+import { WRAP_KINDS, type CookResult, type WrapKind } from "@/lib/sim/types";
 import { FoilPicture, NoWrapPicture, PaperPicture } from "./wrap-pictures";
 
 const cut = CUTS.ribs;
@@ -37,6 +37,8 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
   const { announce, guideHidden, note } = useTutorial();
   const [pit, setPit] = useState(250);
   const [wrap, setWrap] = useState<WrapKind | null>(null);
+  /** Cooks run in this visit, as "pit:wrap", for the side-by-side on the result card. */
+  const [cooked, setCooked] = useState<string[]>([]);
   const forecast = useMemo(() => simulateCook(cut, ribsPlan(pit, wrap ?? "none")), [pit, wrap]);
   const { planRef, guessRef, ...cook } = usePredictedCook<RibsGuess>({
     stepId,
@@ -47,10 +49,22 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
     outcome: (g, r) =>
       ribsGuess.outcome(g, { pitF: pit, wrap: wrap ?? "none", doneF: RIBS_DONE_F, ...ribsGuessResult(cut, pit, g.minutes, r) }),
     onCooked: () => {
-      if (wrap) note({ ribs: { pitF: pit, wrap } });
+      if (!wrap) return;
+      note({ ribs: { pitF: pit, wrap } });
+      setCooked((c) => (c.includes(`${pit}:${wrap}`) ? c : [...c, `${pit}:${wrap}`]));
     },
   });
   const { result, index, sample, status, feedback, ghost, guess } = cook;
+  // The three wraps at this pit temperature: a wrap shows its result once it has been cooked.
+  const optionRows = WRAP_KINDS.map((w) => {
+    const plan = ribsPlan(pit, w);
+    return {
+      label: ribsText.wraps[w],
+      result: cooked.includes(`${pit}:${w}`) ? evaluateRibs(cut, plan, simulateCook(cut, plan), w).short : null,
+      current: w === wrap,
+      pick: w === RIBS_METHOD_WRAP,
+    };
+  });
   const planToStall = useMemo(() => untilStall(forecast), [forecast]);
   const guessOptions = useMemo(() => (wrap ? ribsGuessOptions(cut, pit, wrap) : []), [pit, wrap]);
 
@@ -156,7 +170,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
           </p>
         )
       }
-      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
+      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} options={{ rows: optionRows, why: ribsText.pick }} step={stepId} /> : null}
     />
   );
 }

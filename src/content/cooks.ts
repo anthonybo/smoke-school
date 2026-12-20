@@ -19,12 +19,38 @@ export const cookText = {
   cooking: "Cooking…",
   started: "Cook started.",
   finished: (verdict: string) => `Cook finished: ${verdict}.`,
-  result: { what: "What happened", why: "Why", next: "Try next", onTo: (step: string) => `On to ${step}` },
+  result: { why: "Why", next: "Try next", onTo: (step: string) => `On to ${step}` },
+  /** The options of one step, side by side on the result card. */
+  compare: {
+    heading: "Which way is best?",
+    pick: "The method's pick",
+    current: "This cook",
+    notCooked: "Not cooked yet",
+  },
+  /** The cook's numbers, in a drawer. */
+  data: {
+    show: "Show the numbers",
+    title: "The numbers",
+    close: "Close",
+    caption: "Pit and internal temperature during the cook",
+    region: "Cook data table",
+    columns: { time: "Time", pit: "Pit", internal: "Internal", event: "What happened" },
+    events: {
+      "pit-change": "Grill turned up",
+      "stall-start": "Stall starts",
+      "stall-end": "Stall ends",
+      wrap: "Wrapped",
+      unwrap: "Unwrapped",
+      pull: "Pulled",
+    },
+  },
 };
 
 export const ribsText = {
   wrapLegend: "Wrap at the stall",
   wraps: { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>,
+  /** Which wrap the method uses, and what the others trade (docs/research/method.md). */
+  pick: "Foil is fastest through the stall. Paper keeps more bark and takes longer. No wrap keeps the most bark and takes longest.",
   stallBand: "STALL 150–170°F",
   stallBandShort: "STALL",
   intro: "Ribs stall around 150–170°F. A wrap changes how long.",
@@ -43,6 +69,9 @@ export const ribsText = {
 
 export const triTipText = {
   pullLegend: "Pull it at",
+  pullOption: (f: number) => formatTemp(f),
+  /** Which pull the method uses (docs/research/method.md: 110–115°F). */
+  pick: "Pull about 20°F under the temperature you want to eat it at. The sear and rest add the rest.",
   usdaMark: "USDA 145°F",
   targetMark: "Medium-rare ~132°F",
   targetMarkShort: "Target 132°F",
@@ -59,6 +88,8 @@ export const triTipText = {
 
 export const wingsText = {
   planLegend: "Heat plan",
+  /** Which plan the method uses (docs/research/method.md). */
+  pick: "Both plans reach the same temperature inside. Only a hot finish renders the skin.",
   doneMark: (f: number) => `Done ${formatTemp(f)}`,
   safeMark: (f: number) => `Safe ${formatTemp(f)}`,
   intro: "Low the whole way is picked. Cook it, then cook the other plan.",
@@ -77,6 +108,8 @@ export interface GuessOutcome {
   guess: string;
   actual: string;
   cause: string;
+  /** The same comparison as two labelled figures, for the result card. */
+  figures: { guessLabel: string; guessed: string; actualLabel: string; actual: string };
 }
 
 /** The guess before a step's first cook. About the cook, never about the person: no right or wrong. */
@@ -112,6 +145,7 @@ export const wingsGuess = {
     crispOfBoth: WingPlanId[] | null,
   ): GuessOutcome {
     const said = guess === "both" ? "both plans" : wingsText.plans[guess].toLowerCase();
+    const guessed = guess === "both" ? "Both plans" : wingsText.plans[guess];
     const inside = formatTemp(cooked.insideF);
     if (crispOfBoth) {
       const crisp =
@@ -124,6 +158,12 @@ export const wingsGuess = {
         guess: `You guessed crisp skin from ${said}.`,
         actual: `Both plans reached ${inside} inside. ${crisp}`,
         cause: "Pit heat renders the skin. The internal temperature was the same.",
+        figures: {
+          guessLabel: "You guessed crisp skin from",
+          guessed: guessed,
+          actualLabel: "Crisp skin came from",
+          actual: crispOfBoth.length === 1 ? wingsText.plans[crispOfBoth[0]!] : crispOfBoth.length ? "Both plans" : "Neither plan",
+        },
       };
     }
     return {
@@ -132,6 +172,12 @@ export const wingsGuess = {
       cause: cooked.crisp
         ? `The ${formatTemp(cooked.hotPitF)} pit rendered it. Cook the other plan to compare.`
         : "The pit never got hot enough to render it. Cook the other plan to compare.",
+      figures: {
+        guessLabel: "You guessed crisp skin from",
+        guessed: guessed,
+        actualLabel: wingsText.plans[cooked.plan],
+        actual: cooked.crisp ? "Crisp skin" : "Rubbery skin",
+      },
     };
   },
 };
@@ -169,6 +215,12 @@ export const ribsGuess = {
           ? `With no wrap the ribs sweated through the whole stall: ${formatDuration(cook.stallMinutes)}.`
           : // The stall is counted up to the wrap, so foil and paper give the same figure: say what the wrap did to it.
             `Wrapped part-way through the stall, the ribs spent ${formatDuration(cook.stallMinutes)} in it, not ${formatDuration(cook.unwrappedStallMinutes)}.`,
+      figures: {
+        guessLabel: sameCook ? "You guessed" : `First guess (${WRAP_WORD[guess.wrap]}, ${formatTemp(guess.pitF)})`,
+        guessed: formatDuration(guess.minutes),
+        actualLabel: sameCook ? "It took" : "This cook took",
+        actual: formatDuration(cook.actualMinutes),
+      },
     };
   },
 };
@@ -191,6 +243,12 @@ export const triTipGuess = {
           : `You guessed ${guess.riseF}°F higher: ${formatTemp(cook.pullF + guess.riseF)}.`,
       actual: `It ended at ${formatTemp(cook.finalF)}, ${rise}°F above the pull.`,
       cause: "The sear and the rest keep cooking it off the grill. That is carryover.",
+      figures: {
+        guessLabel: "You guessed it ends at",
+        guessed: formatTemp(cook.pullF + guess.riseF),
+        actualLabel: "It ended at",
+        actual: formatTemp(cook.finalF),
+      },
     };
   },
 };

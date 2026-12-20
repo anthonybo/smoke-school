@@ -12,6 +12,10 @@ export interface Feedback {
   what: string;
   why: string;
   next: string;
+  /** The cook in two or three figures, the one that matters most first. */
+  stats: { label: string; value: string }[];
+  /** The result in a few words, for a row that compares options: "3 h 33 min, softer bark". */
+  short: string;
 }
 
 /** Wing skin needs about 8 minutes of 375°F+ pit heat to render. A teaching threshold, not a sourced figure. */
@@ -29,8 +33,17 @@ export function evaluateWings(cut: CutProfile, result: CookResult, cookedBoth = 
   const time = formatDuration(result.totalMinutes);
   // Wings barely carry over; quote the pull temperature so the words match Pip's LCD.
   const final = formatTemp(result.pulledAtF);
+  const numbers = {
+    stats: [
+      { label: "Skin", value: crisp ? "Crisp" : "Rubbery" },
+      { label: "Inside", value: final },
+      { label: "Time", value: time },
+    ],
+    short: `${crisp ? "Crisp" : "Rubbery"} skin, ${time}`,
+  };
   if (crisp) {
     return {
+      ...numbers,
       tone: "good",
       verdict: "Crisp skin",
       pip: `${final} and the skin snaps. Smoke low, finish hot.`,
@@ -40,6 +53,7 @@ export function evaluateWings(cut: CutProfile, result: CookResult, cookedBoth = 
     };
   }
   return {
+    ...numbers,
     tone: "off",
     verdict: "Rubbery skin",
     pip: `Safe at ${final}, but that skin is rubbery.`,
@@ -66,6 +80,11 @@ export function evaluateRibs(
       what: `After ${time} the ribs only reached ${formatTemp(result.pulledAtF)}.`,
       why: "The meat can never get hotter than the pit around it, and it slows as it gets close.",
       next: "Set the pit to 225–275°F.",
+      stats: [
+        { label: "Reached", value: formatTemp(result.pulledAtF) },
+        { label: "Time", value: time },
+      ],
+      short: `Not done after ${time}`,
     };
   }
   const bark =
@@ -93,6 +112,12 @@ export function evaluateRibs(
     what: `Reached ${formatTemp(result.pulledAtF)} after ${time}, and the rack bends until the surface cracks: done, with ${bark}.`,
     why,
     next,
+    stats: [
+      { label: `To ${formatTemp(result.pulledAtF)}`, value: time },
+      { label: "In the stall", value: stall },
+      { label: "Bark", value: wrap === "foil" ? "Softer" : wrap === "paper" ? "Firm" : "Best" },
+    ],
+    short: `${time}, ${bark}`,
   };
 }
 
@@ -102,11 +127,18 @@ export function evaluateTriTip(cut: CutProfile, result: CookResult): Feedback {
   const final = formatTemp(result.finalCoreF);
   const rise = formatTemp(result.finalCoreF - result.pulledAtF).replace("°F", "°");
   const why = `The sear and the rest kept cooking it: it rose ${rise} after you pulled it at ${pulled}.`;
+  const stats = [
+    { label: "Ended at", value: final },
+    { label: "Pulled at", value: pulled },
+    { label: "Rise after the pull", value: `+${formatTemp(result.finalCoreF - result.pulledAtF)}` },
+  ];
   // Bands with no gaps: rare below lo−3, medium-rare to hi+3, medium (USDA safe) to 150, then overshot.
   if (result.finalCoreF < lo - 3) {
     return {
       tone: "close",
       verdict: "Rare",
+      stats,
+      short: `${final}, rare`,
       pip: `Ended at ${final}. That's rare.`,
       what: `Pulled at ${pulled}, seared, rested: ${final}, rare.`,
       why,
@@ -118,6 +150,8 @@ export function evaluateTriTip(cut: CutProfile, result: CookResult): Feedback {
     return {
       tone: "close",
       verdict: result.finalCoreF >= 145 ? "Medium, USDA safe" : "Medium",
+      stats,
+      short: `${final}, medium`,
       pip: result.finalCoreF >= 145 ? `Ended at ${final}: medium, and USDA's safe number.` : `Ended at ${final}: medium.`,
       what:
         result.finalCoreF >= 145
@@ -131,6 +165,8 @@ export function evaluateTriTip(cut: CutProfile, result: CookResult): Feedback {
     return {
       tone: "off",
       verdict: "Overshot",
+      stats,
+      short: `${final}, past medium-rare`,
       pip: `You pulled at ${pulled} but it ended at ${final}.`,
       what: `Pulled at ${pulled}, seared, rested: ${final}, past medium-rare.`,
       why,
@@ -140,6 +176,8 @@ export function evaluateTriTip(cut: CutProfile, result: CookResult): Feedback {
   return {
     tone: "good",
     verdict: "Medium-rare",
+    stats,
+    short: `${final}, medium-rare`,
     pip: `Pulled at ${pulled}, landed at ${final}. Spot on.`,
     what: `Pulled at ${pulled}, seared, rested: ${final}, medium-rare.`,
     why,

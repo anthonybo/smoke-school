@@ -66,12 +66,20 @@ test("with a guess the cook runs and the result leads with the guess", async ({ 
 
   await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
   const card = resultCard(page);
-  const terms = card.locator("dt");
-  await expect(terms).toHaveText(["Your guess", "What happened", "Why", "Try next"]);
-  const line = card.locator("dd").first();
-  await expect(line).toContainText(/You guessed \d h( \d+ min)?\./);
-  await expect(line).toContainText(/Pip read 200°F at \d h \d+ min, \d+ min sooner than that\./);
-  await expect(line).toContainText(/Wrapped part-way through the stall, the ribs spent \d+ min in it, not \d h \d+ min\./);
+  // The figures lead, the outcome first.
+  await expect(card.getByTestId("result-stats").locator("dt")).toHaveText(["To 200°F", "In the stall", "Bark"]);
+  // The guess against what happened, as two labelled figures and the cause.
+  const guessed = card.getByTestId("result-guess");
+  await expect(guessed.locator("dt")).toHaveText(["You guessed", "It took"]);
+  await expect(guessed.locator("dd")).toHaveText([/^\d h( \d+ min)?$/, /^\d h \d+ min$/]);
+  await expect(guessed).toContainText(/Wrapped part-way through the stall, the ribs spent \d+ min in it, not \d h \d+ min\./);
+  // Which way is best: the three wraps, the method's pick marked, uncooked ones saying so.
+  const rows = card.getByTestId("result-options").getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText(/Foil.*The method's pick.*This cook.*\d h \d+ min, softer bark/);
+  await expect(rows.nth(1)).toContainText(/Paper.*Not cooked yet/);
+  await expect(rows.nth(2)).toContainText(/No wrap.*Not cooked yet/);
+  await expect(card.locator("dl").last().locator("dt")).toHaveText(["Why", "Try next"]);
   // The announced result carries the guess too.
   await expect(page.getByRole("status")).toContainText(/Cook finished: Pushed through\. Your guess: You guessed/);
   // The chart's marker has a text equivalent (the chart itself is hidden from assistive tech).
@@ -101,7 +109,12 @@ test("a second cook does not ask again and still shows the first guess", async (
   await press(page, /start the cook/i);
   await expect(page.getByRole("heading", { name: "Slow but barky" })).toBeVisible();
   await expect(guessGroup(page, /When will Pip read/)).toHaveCount(0);
-  await expect(resultCard(page).locator("dd").first()).toContainText(/Your first guess was \d h( \d+ min)?, for foil at 250°F\. This time Pip read 200°F at \d h \d+ min/);
+  const later = resultCard(page);
+  await expect(later.getByTestId("result-guess").locator("dt")).toHaveText(["First guess (foil, 250°F)", "This cook took"]);
+  // Foil was cooked earlier, so its row now shows its result beside this cook's.
+  const rows = later.getByTestId("result-options").getByRole("listitem");
+  await expect(rows.nth(0)).toContainText(/Foil.*\d h \d+ min, softer bark/);
+  await expect(rows.nth(2)).toContainText(/No wrap.*This cook.*\d h \d+ min, the best bark/);
 });
 
 test("Change returns to the plan, and a new decision drops the guess made for the old one", async ({ page }) => {
@@ -138,12 +151,13 @@ test("each cook asks its own question once", async ({ page }) => {
   await choose(page, "Both the same");
   await press(page, "Cook it");
   await expect(page.getByRole("heading", { name: "Rubbery skin" })).toBeVisible();
-  await expect(resultCard(page).locator("dd").first()).toContainText("You guessed crisp skin from both plans. Low the whole way: 175°F inside, soft skin.");
+  await expect(resultCard(page).getByTestId("result-guess").locator("dd")).toHaveText(["Both plans", "Rubbery skin"]);
   // The other plan settles it: same internal temperature, different skin.
   await choose(page, "Low, then hot");
   await press(page, /start the cook/i);
   await expect(page.getByRole("heading", { name: "Crisp skin" })).toBeVisible();
-  await expect(resultCard(page).locator("dd").first()).toContainText("Both plans reached 175°F inside. Only low, then hot came out crisp.");
+  await expect(resultCard(page).getByTestId("result-guess").locator("dt").last()).toHaveText("Crisp skin came from");
+  await expect(resultCard(page).getByTestId("result-guess").locator("dd")).toHaveText(["Both plans", "Low, then hot"]);
 
   await gotoReady(page, "/learn/tri-tip");
   await choose(page, "112°F");
@@ -153,7 +167,8 @@ test("each cook asks its own question once", async ({ page }) => {
   await choose(page, "The same");
   await press(page, "Cook it");
   await expect(page.getByRole("heading", { name: "Medium-rare" })).toBeVisible();
-  await expect(resultCard(page).locator("dd").first()).toContainText("You guessed it would stay near 112°F. It ended at 132°F, 20°F above the pull.");
+  await expect(resultCard(page).getByTestId("result-guess").locator("dd")).toHaveText(["112°F", "132°F"]);
+  await expect(resultCard(page).getByTestId("result-options").getByRole("listitem").nth(1)).toContainText(/112°F.*The method's pick.*This cook.*132°F, medium-rare/);
 });
 
 test("finished cooks are recorded for the last step", async ({ page }) => {
@@ -197,6 +212,8 @@ test("finished cooks are recorded for the last step", async ({ page }) => {
 });
 
 test("no axe violations in the guess stage, or on a result that leads with the guess", async ({ page }) => {
+  // Six axe scans across three steps: slow on a busy machine.
+  test.slow();
   const scan = async () => {
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);

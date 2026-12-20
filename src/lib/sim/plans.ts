@@ -19,6 +19,8 @@ export const WINGS_LOW_F = 250;
 export const WINGS_HOT_F = 425;
 export const WINGS_SWITCH_MINUTE = 30;
 export const WINGS_PULL_F = 175;
+/** The plan the method uses (method.md): smoke low, finish hot. */
+export const WINGS_METHOD_PLAN: WingPlanId = "low-then-hot";
 
 export function wingsPlan(id: WingPlanId): CookPlan {
   const phases = [{ atMinute: 0, pitTempF: WINGS_LOW_F }];
@@ -32,6 +34,8 @@ export const RIBS_WRAP_AT_F = 165;
 export const RIBS_WRAP_MINUTES = 60;
 export const RIBS_UNWRAP_BY_F = 195;
 export const RIBS_DONE_F = 200;
+/** The wrap the method uses (method.md): foil. */
+export const RIBS_METHOD_WRAP: WrapKind = "foil";
 
 export function ribsPlan(pitTempF: number, wrap: WrapKind): CookPlan {
   return {

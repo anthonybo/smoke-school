@@ -19,7 +19,7 @@ import { CUTS } from "@/lib/sim/cuts";
 import { evaluateWings, isCrisp } from "@/lib/sim/evaluate";
 import { type WingsGuessId, wingsCrispPlans, wingsGuessOptions } from "@/lib/sim/guess";
 import { HOT_PIT_F, hotMinutesUpTo, simulateCook } from "@/lib/sim/model";
-import { WINGS_HOT_F, WINGS_LOW_F, WINGS_PULL_F, type WingPlanId, wingsPlan } from "@/lib/sim/plans";
+import { WINGS_HOT_F, WINGS_LOW_F, WINGS_METHOD_PLAN, WINGS_PULL_F, WING_PLAN_IDS, type WingPlanId, wingsPlan } from "@/lib/sim/plans";
 
 const cut = CUTS.wings;
 
@@ -47,6 +47,13 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
     onCooked: () => note({ wings: cooked }),
   });
   const { result, index, sample, status, feedback, ghost } = cook;
+  // Both plans side by side on the result card: a plan shows its result once it has been cooked.
+  const optionRows = WING_PLAN_IDS.map((id) => ({
+    label: wingsText.plans[id],
+    result: cooked.includes(id) ? evaluateWings(cut, simulateCook(cut, wingsPlan(id))).short : null,
+    current: id === plan,
+    pick: id === WINGS_METHOD_PLAN,
+  }));
 
   // Skin renders once the pit has been hot for a while (same rule the feedback uses).
   const crisp = status !== "idle" && result !== null && isCrisp(hotMinutesUpTo(result, index));
@@ -133,7 +140,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
           <p className="text-sm font-bold">{ghost ? wingsText.chartRepeat : wingsText.chartIdle}</p>
         )
       }
-      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
+      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} options={{ rows: optionRows, why: wingsText.pick }} step={stepId} /> : null}
     />
   );
 }

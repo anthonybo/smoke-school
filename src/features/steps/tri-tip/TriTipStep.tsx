@@ -30,6 +30,8 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
   const { guideHidden, note } = useTutorial();
   const [pull, setPull] = useState<PullOption | null>(null);
   const pullF = pull ? Number(pull) : null;
+  /** Pull temperatures cooked in this visit, for the side-by-side on the result card. */
+  const [cooked, setCooked] = useState<number[]>([]);
   const forecast = useMemo(() => simulateCook(cut, triTipPlan(pullF ?? TRI_TIP_METHOD_PULL_F)), [pullF]);
   // The guess is relative to the pull ("10°F higher"), so it holds for any later pull.
   const { planRef, guessRef, ...cook } = usePredictedCook<{ value: TriTipGuessId; riseF: number }>({
@@ -39,12 +41,22 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
     question: triTipGuess.question,
     evaluate: (r) => evaluateTriTip(cut, r),
     outcome: (g, r) => triTipGuess.outcome({ id: g.value, riseF: g.riseF }, { pullF: r.pulledAtF, finalF: r.finalCoreF }),
-    onCooked: (r) => note({ triTip: r.pulledAtF }),
+    onCooked: (r) => {
+      note({ triTip: r.pulledAtF });
+      setCooked((c) => (c.includes(r.pulledAtF) ? c : [...c, r.pulledAtF]));
+    },
   });
   const { result, index, sample, status, feedback, ghost, guess } = cook;
   const guessOptions = useMemo(() => (pullF === null ? [] : triTipGuessOptions(cut, pullF)), [pullF]);
   const guessEndF = guess && pullF !== null ? pullF + guess.riseF : null;
 
+  // Every pull temperature side by side: one shows where it ended once it has been cooked.
+  const optionRows = TRI_TIP_PULL_OPTIONS.map((f) => ({
+    label: triTipText.pullOption(f),
+    result: cooked.includes(f) ? evaluateTriTip(cut, simulateCook(cut, triTipPlan(f))).short : null,
+    current: f === pullF,
+    pick: f === TRI_TIP_METHOD_PULL_F,
+  }));
   const done = status === "done" && result;
   // Least guided of the three: Pip states the goal, then explains once the cook is over.
   const bubble = cook.prompt ?? (done && feedback ? feedback.pip : triTipText.intro);
@@ -91,7 +103,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
                 cook.decided();
               }}
               disabled={status === "running"}
-              options={TRI_TIP_PULL_OPTIONS.map((t) => ({ value: `${t}` as PullOption, label: `${t}°F` }))}
+              options={TRI_TIP_PULL_OPTIONS.map((t) => ({ value: `${t}` as PullOption, label: triTipText.pullOption(t) }))}
             />
           </div>
         )
@@ -130,7 +142,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
           </p>
         )
       }
-      feedback={done && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
+      feedback={done && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} options={{ rows: optionRows, why: triTipText.pick }} step={stepId} /> : null}
     />
   );
 }
