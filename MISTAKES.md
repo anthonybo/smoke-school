@@ -95,3 +95,28 @@ whether the problem is solved.
   on the new one.
 - **Also measured:** a page-wide `filter: drop-shadow` on the flyer cost ~110ms of repaint per step
   change (253–267ms vs 143ms); replaced with an equivalent box-shadow.
+
+## Three things a review overturned — solved
+
+- **Print rules keyed on `html:has(.keep-card)`.** Looked right: "a page that shows the card prints only
+  the card". **What happened:** Next keeps a step you leave in the DOM, hidden, so after finishing the
+  last step and following its own "Cook the ribs again" link, the ribs page still matched the rule and
+  its print hid everything. **Measured:** on Ribs after that link, in print media, the `h1` and its
+  ancestors computed `display: none`. **Fix:** `KeepCard` sets a class on `<html>` in a layout effect and
+  removes it in cleanup (cleanup runs on hide); the rules key on the class. **Test trap:** the original
+  print test used a full page load, which cannot show this; the new one arrives by a link. Same family as
+  the hidden-route entries above: anything global that asks "is X in the DOM" is wrong here.
+- **A stale dev server hid the fix.** After changing `globals.css` the first check still failed. The
+  running `next dev` was serving the old stylesheet (4 matches for the old selector in the served CSS,
+  0 for the new). Restarting it fixed it. Check what is served before doubting the change.
+- **A quiz answer the model contradicted.** The wings question's "this works" option was "raise the grill
+  to 425°F and pull at 175°F" for wings already at 165°F. **Measured:** that gives 0.5 minutes of hot
+  pit; the lesson's own crisp-skin rule needs 8, so the simulator calls it rubbery. Written from the
+  method's general idea without running the case. **Fix:** the question now changes the plan (hot after
+  30 minutes), and `content/quiz.test.ts` holds each wings option against the simulator.
+- **An opening question the model could not answer honestly.** "Two cooks, one 5-hour rib recipe: how far
+  apart can they finish?" was answered with a 2 h 59 min spread that came from changing pit temperature
+  and wrap, which one recipe fixes. **Measured:** wrap alone at one pit gives 28–53 minutes; same pit
+  and wrap gives 0 (the model has no rack or weather variation). **Fix:** the question names what varies
+  ("Same ribs. Two pit settings, two wraps."). Check that a question's premise matches where its answer
+  comes from before building the reveal.

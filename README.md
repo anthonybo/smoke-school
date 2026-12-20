@@ -12,7 +12,7 @@
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white">
   <img alt="WCAG 2.1 AA" src="https://img.shields.io/badge/WCAG-2.1%20AA-2FB673?style=flat-square">
-  <img alt="78 unit tests, 50 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-78%20unit%20%C2%B7%2050%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
+  <img alt="81 unit tests, 52 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-81%20unit%20%C2%B7%2052%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
 </p>
 
 <p align="center">
@@ -76,8 +76,8 @@ different wrap or pull temperature costs one tap.
 
 ### An opening guess the lesson comes back to
 
-Basics starts with a question, before any vocabulary: *two cooks, one 5-hour rib recipe; how far apart
-can they finish?* It is not graded there. The final step answers it with the simulator's own spread and
+Basics starts with a question, before any vocabulary: *same ribs, two pit settings, two wraps; how far
+apart can they finish?* It is not graded there. The final step answers it with the simulator's own spread and
 shows where your rib cook sat in it.
 
 <p align="center">
@@ -192,7 +192,7 @@ step with every answer explained and the reveal open, on desktop and phone. A ke
 all six steps.
 
 **Not yet done:** a manual screen-reader pass (VoiceOver), and printing the card from Safari or on a
-real printer (the print rule relies on `:has()`; checked in Chromium only).
+real printer (checked in Chromium only).
 
 ## How it works
 
@@ -207,6 +207,8 @@ real printer (the print rule relies on `:has()`; checked in Chromium only).
 - **Choices, not results, are saved.** Progress and a small `notes` object (opening guess, plans cooked)
   live in `localStorage` behind an async `ProgressStore` interface. The final step re-simulates your
   cooks from those choices.
+- **Dependencies point one way.** `lib/sim` knows nothing about React, progress or copy; `lib/progress`
+  builds on it; `content` builds on `lib`; `features` build on all three.
 - **Six static routes.** Each step is its own prerendered page, all prefetched on entry, so moving
   between steps does not wait on the network. An unknown step is a real 404.
 - **Words live apart from components** in `src/content`, except feedback sentences, which sit next to
@@ -227,6 +229,7 @@ src/
     steps/        one folder per step
   components/     illustrations (grill, meats, Pip) and shared controls
   lib/
+    steps.ts      the six step ids, in order
     sim/          heat model, plans, feedback rules, guess builders (no React)
     progress/     saved progress and notes
     a11y/         reduced-motion and element-width hooks
@@ -245,9 +248,10 @@ docs/             brief, plan, architecture, sourced research, screenshots
   retrying slower. Cheap retries won.
 - **The guess itself is not saved.** Reload a cook step and it asks again. The opening guess and your
   cook choices are saved, because later steps need them.
-- **The opening question stretches "the same recipe".** The three-hour spread comes from changing the
-  pit setting and the wrap, which a single written recipe would hold fixed. The final step says exactly
-  what changed.
+- **The opening question names what varies.** The model has no rack-to-rack or weather variation, so
+  two cooks of one fixed recipe would finish together. The three-hour spread comes from the pit setting
+  and the wrap, so the question asks about exactly those. An earlier wording ("one 5-hour recipe")
+  promised more than the model could show and was changed after review.
 - **The method is the professional consensus from research, not personal numbers.** Where sources
   disagree it picks the most-cited option and notes the other
   ([docs/research/method.md](docs/research/method.md)).
@@ -265,8 +269,10 @@ docs/             brief, plan, architecture, sourced research, screenshots
 - On a slow connection, a choice tapped before the page finishes loading can show as selected without
   registering (the native radio checks before React takes over). Not fixed; the tests wait for the page
   to be ready.
-- On a phone, the tri-tip chart's guess label sits on the dotted target line at the guess stage. It is
-  readable but not clean.
+- The copy and the chart band say the stall is "around 150–170°F" (the sourced range); the model's
+  band, tuned so cook times land near the sourced ones, runs 155–172°F, and the data table shows those.
+- The slowest rib cook the lesson offers (225°F, no wrap) takes 5 h 49 min in the model, longer than
+  the 3–5 hours the sources give for baby backs.
 - [MISTAKES.md](MISTAKES.md) lists fixes that were tried and did not work, with what was measured.
 
 **With more time:** a screen-reader pass and fixes from it; testing the lesson on real beginners, which
@@ -285,4 +291,6 @@ watch on the tri-tip.
 - Independent reviews (two rounds: code, logic, accessibility, visual, completeness) and the second
   round of teaching features (guesses, the final step, Basics) were run as parallel Claude Code
   subagents, each confined to its own files, then integrated and checked against the full test suite on
-  a production build.
+  a production build. That round then got its own two independent reviews (code and architecture;
+  logic and lesson facts), which found a quiz answer the model contradicted, the opening question's
+  wording, and a print rule that leaked between pages; all were fixed.
