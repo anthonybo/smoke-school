@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoReady } from "./helpers";
+import { CHECK_ANSWERS, gotoReady, guessAndCook } from "./helpers";
 
 // With Cache Components, Next hides a route you leave (React <Activity>) instead of unmounting it, and
 // shows it again with its old state. These are the bugs that came from code assuming an unmount.
@@ -18,6 +18,7 @@ test("leaving a step mid-cook doesn't leave it stuck on Cooking…", async ({ pa
   await gotoReady(page, "/learn/ribs");
   await choose(page, "Foil");
   await page.getByRole("button", { name: /start the cook/i }).click();
+  await guessAndCook(page);
   await expect(page.getByRole("button", { name: /cooking/i })).toBeVisible();
   await page.getByRole("link", { name: /^Next: Tri-tip/ }).click();
   await expect(page).toHaveTitle(/Tri-tip/);
@@ -33,6 +34,7 @@ test("Start over on the home page isn't undone by the lesson Next kept in memory
   await gotoReady(page, "/learn/ribs");
   await choose(page, "Foil");
   await page.getByRole("button", { name: /start the cook/i }).click();
+  await guessAndCook(page);
   await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
   await page.getByRole("link", { name: "Smoke School" }).click();
   await page.getByRole("button", { name: "Start over" }).click();
@@ -53,7 +55,7 @@ test("the quiz's Start over also removes the home page's Continue offer", async 
   }, SAVED);
   await gotoReady(page, "/");
   await page.getByRole("link", { name: "Continue at Check" }).click();
-  for (const answer of ["The stall", "112°F", "165°F"]) await choose(page, answer);
+  for (const answer of CHECK_ANSWERS) await choose(page, answer);
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(page).toHaveURL(/\/learn\/basics$/);
   await page.getByRole("link", { name: "Smoke School" }).click();

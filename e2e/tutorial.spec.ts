@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoReady } from "./helpers";
+import { CHECK_ANSWERS, gotoReady, guessAndCook } from "./helpers";
 
 // Keyboard only: controls are reached with focus() and operated with Space/Enter, never clicked.
 test.beforeEach(async ({ page }) => {
@@ -23,16 +23,17 @@ async function choose(page: Page, label: string) {
 async function startCook(page: Page) {
   await page.getByRole("button", { name: /start the cook/i }).focus();
   await page.keyboard.press("Enter");
+  await guessAndCook(page);
   await expect(page.getByRole("status")).toContainText("Cook finished");
 }
 
 test("walks all six steps by keyboard and gets feedback on each interaction", async ({ page }) => {
   await gotoReady(page, "/learn/basics");
   await expect(page).toHaveTitle(/Step 1 of 6: Basics/);
-  for (const term of ["Pit temperature", "Internal temperature", "The stall", "Carryover"]) {
-    await page.getByRole("button", { name: new RegExp(term) }).focus();
-    await page.keyboard.press("Enter");
-  }
+  await choose(page, "Half an hour");
+  // The four words are tabs: arrow keys move through them, and the first is open on arrival.
+  await page.getByRole("tab", { name: /^Pit temperature/ }).focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByText("4 of 4 read")).toBeVisible();
 
   await next(page, "Wings");
@@ -58,9 +59,7 @@ test("walks all six steps by keyboard and gets feedback on each interaction", as
   await expect(page.getByRole("status")).toContainText("Split where the grain turns");
 
   await next(page, "Check");
-  await choose(page, "The stall: the meat is sweating and cooling itself");
-  await choose(page, "112°F");
-  await choose(page, "165°F");
+  for (const answer of CHECK_ANSWERS) await choose(page, answer);
   await expect(page.getByRole("heading", { name: /cook to temperature, not time/i })).toBeVisible();
 
   // Every finished step keeps its mark on the tabs.
@@ -120,6 +119,7 @@ test("an animated cook keeps keyboard focus on the Start button and announces th
   const start = page.getByRole("button", { name: /start the cook/i });
   await start.focus();
   await page.keyboard.press("Enter");
+  await guessAndCook(page);
   await expect(page.getByRole("button", { name: /cooking/i })).toHaveAttribute("aria-disabled", "true");
   // Regression: a native `disabled` here dropped focus to <body> for the whole cook.
   await expect(page.getByRole("button", { name: /cooking/i })).toBeFocused();
@@ -129,9 +129,7 @@ test("an animated cook keeps keyboard focus on the Start button and announces th
 
 test("Start over clears progress: nothing to resume, steps start fresh", async ({ page }) => {
   await gotoReady(page, "/learn/check");
-  await choose(page, "The stall: the meat is sweating and cooling itself");
-  await choose(page, "112°F");
-  await choose(page, "165°F");
+  for (const answer of CHECK_ANSWERS) await choose(page, answer);
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(page).toHaveURL(/\/learn\/basics$/);
   await gotoReady(page, "/");
