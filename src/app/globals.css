@@ -269,6 +269,50 @@ svg [class*="animate-"] {
 }
 
 
+/* ===== Drawer: a native <dialog> opened with showModal() ==============================================
+   From the right on a wide screen, up from the bottom on a phone. The element is the full-height (or
+   full-width) strip; its panel is the paper inside it. */
+dialog.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(30rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+}
+dialog.drawer::backdrop {
+  background: rgb(21 21 21 / 0.6);
+}
+@media (max-width: 39.99rem) {
+  dialog.drawer {
+    inset: auto 0 0 0;
+    width: 100vw;
+    height: min(80dvh, 34rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.drawer[open] {
+    animation: drawer-in 220ms var(--ease-paper);
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+}
+@media (max-width: 39.99rem) {
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+}
+
 /* ===== Print: the card to keep (final step) ==========================================================
    While the card is on screen its component puts `print-card` on <html>, and printing then prints only
    the card: black on white, one page. Everything that neither is the card nor contains it is removed, and
