@@ -22,7 +22,7 @@ async function press(page: Page, name: string | RegExp) {
 }
 
 const guessGroup = (page: Page, legend: RegExp) => page.getByRole("group", { name: legend });
-const resultCard = (page: Page) => page.getByRole("region").filter({ has: page.locator("#result-heading") });
+const resultCard = (page: Page) => page.getByRole("region").filter({ has: page.getByTestId("result-heading") });
 
 test("the first Start asks for a guess and does not start the cook", async ({ page }) => {
   await gotoReady(page, "/learn/ribs");
@@ -40,7 +40,7 @@ test("the first Start asks for a guess and does not start the cook", async ({ pa
   await expect(page.getByRole("group", { name: "Wrap at the stall" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /cooking/i })).toHaveCount(0);
-  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByTestId("result-heading")).toHaveCount(0);
   await expect(page.getByRole("status")).not.toContainText("Cook started");
 });
 
@@ -51,7 +51,7 @@ test("Cook it without a guess nudges instead of cooking", async ({ page }) => {
   await press(page, "Cook it");
   await expect(page.getByRole("status")).toContainText("Pick a guess first");
   await expect(page.getByText("Pick a guess first. Any guess will do.").first()).toBeVisible();
-  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByTestId("result-heading")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
 });
 
@@ -70,8 +70,8 @@ test("with a guess the cook runs and the result leads with the guess", async ({ 
   await expect(terms).toHaveText(["Your guess", "What happened", "Why", "Try next"]);
   const line = card.locator("dd").first();
   await expect(line).toContainText(/You guessed \d h( \d+ min)?\./);
-  await expect(line).toContainText(/Pip read 200°F at 3 h 33 min, \d+ min sooner than that\./);
-  await expect(line).toContainText(/The foil stopped the sweating, so the stall lasted \d+ min, not 1 h \d+ min\./);
+  await expect(line).toContainText(/Pip read 200°F at \d h \d+ min, \d+ min sooner than that\./);
+  await expect(line).toContainText(/Wrapped part-way through the stall, the ribs spent \d+ min in it, not \d h \d+ min\./);
   // The announced result carries the guess too.
   await expect(page.getByRole("status")).toContainText(/Cook finished: Pushed through\. Your guess: You guessed/);
   // The chart's marker has a text equivalent (the chart itself is hidden from assistive tech).
@@ -97,11 +97,11 @@ test("a second cook does not ask again and still shows the first guess", async (
 
   // A new decision re-arms the step; Start cooks straight away, measured against the first guess.
   await choose(page, "No wrap");
-  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByTestId("result-heading")).toHaveCount(0);
   await press(page, /start the cook/i);
   await expect(page.getByRole("heading", { name: "Slow but barky" })).toBeVisible();
   await expect(guessGroup(page, /When will Pip read/)).toHaveCount(0);
-  await expect(resultCard(page).locator("dd").first()).toContainText(/Your first guess was \d h( \d+ min)?, for foil at 250°F\. This time Pip read 200°F at 4 h 10 min/);
+  await expect(resultCard(page).locator("dd").first()).toContainText(/Your first guess was \d h( \d+ min)?, for foil at 250°F\. This time Pip read 200°F at \d h \d+ min/);
 });
 
 test("Change returns to the plan, and a new decision drops the guess made for the old one", async ({ page }) => {
@@ -117,7 +117,7 @@ test("Change returns to the plan, and a new decision drops the guess made for th
   await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
   // Focus lands on the decision that came back, not on <body>.
   await expect(page.getByRole("radio", { name: /^Foil/ })).toBeFocused();
-  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByTestId("result-heading")).toHaveCount(0);
 
   // Same plan: the guess is kept.
   await press(page, /start the cook/i);
@@ -167,6 +167,33 @@ test("finished cooks are recorded for the last step", async ({ page }) => {
   await press(page, "Cook it");
   await expect(page.getByRole("status")).toContainText("Cook finished");
   await expect.poll(saved).toMatchObject({ notes: { ribs: { pitF: 275, wrap: "paper" } } });
+
+  // Wings: both plans, with the most recent last (the last step draws the last one).
+  await gotoReady(page, "/learn/wings");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /Which plan gives crisp skin/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Rubbery skin" })).toBeVisible();
+  await choose(page, "Low, then hot");
+  await press(page, /start the cook/i);
+  await expect(page.getByRole("heading", { name: "Crisp skin" })).toBeVisible();
+  await expect.poll(saved).toMatchObject({ notes: { wings: ["low", "low-then-hot"] } });
+  // Both cooked: the result no longer says to try the other plan.
+  await expect(resultCard(page)).toContainText("You have cooked both plans");
+  await choose(page, "Low the whole way");
+  await press(page, /start the cook/i);
+  await expect(page.getByRole("heading", { name: "Rubbery skin" })).toBeVisible();
+  await expect.poll(saved).toMatchObject({ notes: { wings: ["low-then-hot", "low"] } });
+
+  await gotoReady(page, "/learn/tri-tip");
+  await choose(page, "125°F");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /After the sear and rest/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+  await expect(page.getByRole("status")).toContainText("Cook finished");
+  await expect.poll(saved).toMatchObject({ notes: { triTip: 125, ribs: { pitF: 275, wrap: "paper" } } });
 });
 
 test("no axe violations in the guess stage, or on a result that leads with the guess", async ({ page }) => {

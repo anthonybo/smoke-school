@@ -71,11 +71,14 @@ test("the reveal appears only after all four are answered", async ({ page }) => 
 
   // In order: the opening guess, the three cooks, the card.
   const headings = await page.getByTestId("reveal").getByRole("heading", { level: 2 }).allTextContents();
-  expect(headings).toEqual(["Back to your first guess", "Three cooks, three clocks, one rule", "Cook to temperature, not time"]);
+  expect(headings).toEqual(["Back to the opening question", "Three cooks, three clocks, one rule", "Cook to temperature, not time"]);
   await expect(page.getByRole("button", { name: "Print this card" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Cook the ribs again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Check (done)" }).or(page.getByRole("link", { name: /^6 of 6 Check$/ }))).toBeVisible();
+  // The step is recorded as finished (the current tab never reads "(done)", so check what was saved).
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("smoke-school:progress") ?? "{}").completed ?? []))
+    .toContain("check");
 });
 
 test("the opening guess is restated with the simulator's spread when it was saved", async ({ page }) => {
@@ -136,6 +139,17 @@ test("the card lists pit, pull temperature and doneness for each cut", async ({ 
   await expect(card).toContainText("175°F in the biggest piece");
   await expect(card).toContainText("The rack bends and cracks");
   await expect(card).toContainText("112°F, before the sear");
+});
+
+// Next keeps the step you leave in the DOM, hidden. The card's print rules must stop with it.
+test("after leaving the last step by a link, other pages print normally", async ({ page }) => {
+  await gotoReady(page, "/learn/check");
+  await answerAll(page);
+  await page.getByRole("link", { name: "Cook the ribs again" }).click();
+  await expect(page).toHaveTitle(/Ribs/);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { level: 1, name: /ribs/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
 });
 
 test("printing shows only the card", async ({ page }) => {

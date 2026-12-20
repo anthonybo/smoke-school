@@ -65,8 +65,8 @@ test("the step is done only after the guess and all four words, and nothing is l
   // The first word is open on arrival; the arrow keys open the other three.
   const pit = page.getByRole("tab", { name: /^Pit temperature/ });
   await expect(pit).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("1 of 4 read.")).toBeVisible();
   await pit.focus();
+  await expect(page.getByText("1 of 4 read.")).toBeVisible();
   for (const term of ["Internal temperature", "The stall", "Carryover"]) {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: new RegExp(`^${term}`) })).toBeFocused();
@@ -87,10 +87,21 @@ test("the step is done only after the guess and all four words, and nothing is l
   await expect(page.getByRole("link", { name: "Basics (done)" })).toBeVisible();
 });
 
+// The first word is open on arrival, but on a small screen its card starts below the fold.
+test("the open word counts as read only once its card has been on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await gotoReady(page, "/learn/basics");
+  await expect(page.getByText("0 of 4 read.")).toBeAttached();
+  await page.getByRole("tabpanel").scrollIntoViewIfNeeded();
+  await expect(page.getByText("1 of 4 read.")).toBeVisible();
+});
+
 test("the guess alone does not finish the step", async ({ page }) => {
   await gotoReady(page, "/learn/basics");
   await guess(page, "An hour or more").focus();
   await page.keyboard.press("Space");
+  await page.getByRole("tabpanel").scrollIntoViewIfNeeded();
+  await expect(page.getByText("1 of 4 read.")).toBeVisible();
   await page.getByRole("tab", { name: /^The stall/ }).click();
   await expect(page.getByText("2 of 4 read.")).toBeVisible();
   await expect.poll(() => saved(page)).toMatchObject({ notes: { opening: "hour-plus" }, completed: [] });
