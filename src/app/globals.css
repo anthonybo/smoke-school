@@ -270,22 +270,23 @@ svg [class*="animate-"] {
 
 
 /* ===== Print: the card to keep (final step) ==========================================================
-   Printing a page that shows `.keep-card` prints only that card: black on white, one page. Everything
-   that neither is the card nor contains it is removed, and the card's ancestors lose their flyer dressing.
-   Pages without the card print as usual. */
+   While the card is on screen its component puts `print-card` on <html>, and printing then prints only
+   the card: black on white, one page. Everything that neither is the card nor contains it is removed, and
+   the card's ancestors lose their flyer dressing. The class, not `html:has(.keep-card)`: Next keeps a
+   step you have left in the DOM, hidden, so a :has() rule would also blank the print of every later page. */
 @media print {
   @page {
     margin: 14mm;
   }
-  html:has(.keep-card),
-  html:has(.keep-card) body {
+  html.print-card,
+  html.print-card body {
     background: #fff !important;
     min-height: 0 !important;
   }
-  html:has(.keep-card) body *:not(.keep-card):not(.keep-card *):not(:has(.keep-card)) {
+  html.print-card body *:not(.keep-card):not(.keep-card *):not(:has(.keep-card)) {
     display: none !important;
   }
-  html:has(.keep-card) body *:has(.keep-card) {
+  html.print-card body *:has(.keep-card) {
     display: block !important;
     margin: 0 !important;
     padding: 0 !important;

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect } from "react";
 import { quizText } from "@/content/quiz";
+
+/** On <html> while the card is shown; the print block in globals.css keys on it. */
+const PRINT_CLASS = "print-card";
 
 /**
  * The lesson on one card, for the grill. "Print this card" prints only `.keep-card`, black on white, on
@@ -9,6 +13,12 @@ import { quizText } from "@/content/quiz";
  */
 export function KeepCard({ onStartOver }: { onStartOver: () => void }) {
   const t = quizText.card;
+  // Print rules apply only while the card is on screen. An effect, because leaving this step hides it
+  // without removing it from the DOM: the cleanup runs on hide, so other pages print normally.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add(PRINT_CLASS);
+    return () => document.documentElement.classList.remove(PRINT_CLASS);
+  }, []);
   return (
     <section aria-labelledby="card-title" className="min-w-0">
       <div className="keep-card paper toner-shadow p-5 sm:p-7">
