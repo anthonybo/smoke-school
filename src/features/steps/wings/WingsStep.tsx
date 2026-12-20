@@ -84,6 +84,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
           pipF={sample?.coreF ?? cut.startTempF}
           pipFace={!guideHidden}
           pipMood={status === "done" ? (feedback?.tone === "good" ? "happy" : "worried") : "neutral"}
+          pipCheer={status === "done" && feedback?.tone === "good" ? 1 : 0}
           smoking={status === "running"}
         />
       }

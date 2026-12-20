@@ -22,6 +22,9 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
   const { complete, announce } = useTutorial();
   const [split, setSplit] = useState<SplitId | null>(null);
   const [dir, setDir] = useState<DirectionId | null>(null);
+  /** Goes up on each right answer: Pip cheers. `lastRight` keeps him smiling until a wrong one. */
+  const [cheer, setCheer] = useState(0);
+  const [lastRight, setLastRight] = useState(false);
   const splitRight = split === RIGHT_SPLIT;
   const done = splitRight && dir === RIGHT_DIRECTION;
   const next = STEPS[stepIndex(stepId) + 1];
@@ -30,12 +33,16 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
     setSplit(value);
     // The slicing answer belonged to the old cut.
     if (value !== RIGHT_SPLIT) setDir(null);
+    setLastRight(value === RIGHT_SPLIT);
+    if (value === RIGHT_SPLIT) setCheer((c) => c + 1);
     announce(`${value === RIGHT_SPLIT ? sliceText.tag.right : sliceText.tag.wrong}. ${sliceText.split[value]}`);
   }
 
   function pickDir(value: DirectionId) {
     setDir(value);
     const right = value === RIGHT_DIRECTION;
+    setLastRight(right);
+    if (right) setCheer((c) => c + 1);
     announce(`${right ? sliceText.tag.right : sliceText.tag.wrong}. ${sliceText.dir[value]}${right ? ` ${sliceText.done}.` : ""}`);
     if (right) complete(stepId);
   }
@@ -46,7 +53,7 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
         <TriTipGrain split={split} cut={splitRight ? dir : null} label={sliceText.label(split, splitRight ? dir : null)} />
       </div>
       <div className="flex min-w-0 flex-col gap-5 lg:row-span-2 short-xl:gap-3">
-        <GuideBubble text={done ? sliceText.pipDone : splitRight ? sliceText.pipSplit : sliceText.pip} />
+        <GuideBubble text={done ? sliceText.pipDone : splitRight ? sliceText.pipSplit : sliceText.pip} pip={{ mood: lastRight ? "happy" : "neutral", cheer }} />
         <div>
           <PictureChoice<SplitId>
             legend={sliceText.splitLegend}

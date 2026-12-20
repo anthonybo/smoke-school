@@ -32,6 +32,8 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
   const [pointing, setPointing] = useState(false);
   const guessHeading = useId();
   const finished = useRef(false);
+  /** Goes up when the step is finished in this visit, so Pip cheers then and not on a return visit. */
+  const [cheer, setCheer] = useState(0);
 
   const opening = notes.opening;
   const done = completed.includes(stepId);
@@ -40,6 +42,7 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
   function finishIfDone(guess: OpeningGuess | undefined, nowSeen: TermId[], otherwise?: string) {
     if (basicsDone(guess, nowSeen, ALL_TERMS) && !finished.current && !done) {
       finished.current = true;
+      setCheer((c) => c + 1);
       complete(stepId);
       announce(otherwise ? `${otherwise} ${basicsText.allDone}` : basicsText.allDone);
     } else if (otherwise) {
@@ -120,6 +123,8 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
           pitF={BASICS_GRILL.pitF}
           pipF={BASICS_GRILL.pipF}
           pipFace={!guideHidden}
+          pipMood={cheer > 0 ? "happy" : "neutral"}
+          pipCheer={cheer}
           smoking={false}
           highlight={pointing ? HIGHLIGHT[open] : null}
         />

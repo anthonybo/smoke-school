@@ -70,3 +70,22 @@ test("no axe violations with both answers explained, and no sideways scroll at 3
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+// Pip is on the bubble here (there is no grill on this step) and cheers once for each right answer.
+test("Pip cheers for a right answer and not for a wrong one", async ({ page }) => {
+  await gotoReady(page, "/learn/slice");
+  const pip = page.getByTestId("pip-avatar");
+  await expect(pip).toBeVisible();
+  await expect(pip).toHaveAttribute("data-cheer", "0");
+  await pick(page, "Line A");
+  await expect(pip).toHaveAttribute("data-cheer", "0");
+  await pick(page, "Line B");
+  await expect(pip).toHaveAttribute("data-cheer", "1");
+  await pick(page, "With the grain");
+  await expect(pip).toHaveAttribute("data-cheer", "1");
+  await pick(page, "Across the grain");
+  await expect(pip).toHaveAttribute("data-cheer", "2");
+  // Hiding the guide hides him too.
+  await page.getByRole("button", { name: "Hide guide" }).click();
+  await expect(pip).toHaveCount(0);
+});

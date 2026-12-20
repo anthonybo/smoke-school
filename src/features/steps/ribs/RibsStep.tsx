@@ -108,6 +108,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
           pipF={sample?.coreF ?? cut.startTempF}
           pipFace={!guideHidden}
           pipMood={status === "done" ? "happy" : inStall && status === "running" ? "worried" : "neutral"}
+          pipCheer={status === "done" && feedback?.tone === "good" ? 1 : 0}
           smoking={status === "running"}
         />
       }

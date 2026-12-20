@@ -17,6 +17,8 @@ interface Props {
   /** False when the guide is hidden: a plain probe instead of Pip's face. */
   pipFace?: boolean;
   pipMood?: PipMood;
+  /** Bump when the learner gets something right, so Pip cheers (see Pip). */
+  pipCheer?: number;
   smoking: boolean;
   highlight?: GrillHighlight;
   /** Accessible description of the whole scene. */
@@ -33,6 +35,7 @@ export function PelletGrill({
   pipF,
   pipFace = true,
   pipMood = "neutral",
+  pipCheer = 0,
   smoking,
   highlight,
   label,
@@ -173,7 +176,7 @@ export function PelletGrill({
         <path d="M760 366 L692 420" stroke="#151515" strokeWidth="7" strokeLinecap="round" />
         <SprayBottle />
 
-        <Pip tempF={meat ? pipF : null} mood={pipMood} face={pipFace} />
+        <Pip tempF={meat ? pipF : null} mood={pipMood} face={pipFace} cheer={pipCheer} />
 
         {highlight === "controller" ? <Callout x={58} y={240} w={216} h={222} /> : null}
         {highlight === "pip" ? <Callout x={96} y={142} w={146} h={130} /> : null}
