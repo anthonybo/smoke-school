@@ -97,6 +97,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
     <CookStage
       status={status}
       startLabel={cook.startLabel}
+      notReady={cook.needsGuess}
       onStart={cook.start}
       grill={
         <PelletGrill
@@ -123,6 +124,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
             onPick={(value) => cook.pick({ value, minutes: guessOptions.find((o) => o.value === value)!.minutes, pitF: pit, wrap })}
             locked={status === "running"}
             guessRef={guessRef}
+            nudged={cook.nudged}
           />
         ) : (
           <div ref={planRef} className="min-w-0">

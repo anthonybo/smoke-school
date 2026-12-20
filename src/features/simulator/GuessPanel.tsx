@@ -16,13 +16,15 @@ interface Props<T extends string> {
   /** While the cook runs: the guess stays readable but can't be changed. */
   locked: boolean;
   guessRef: React.Ref<HTMLDivElement>;
+  /** Start was pressed with no guess picked: ring the options. */
+  nudged?: boolean;
 }
 
 /**
  * The guess stage of a cook step: the plan folds to one line with a way back, and one question takes
  * the decision's place, so the column is no taller than the plan stage.
  */
-export function GuessPanel<T extends string>({ summary, onChange, legend, options, value, onPick, locked, guessRef }: Props<T>) {
+export function GuessPanel<T extends string>({ summary, onChange, legend, options, value, onPick, locked, guessRef, nudged }: Props<T>) {
   return (
     <div className="flex min-w-0 flex-col gap-3 short-xl:gap-2">
       <div className="paper flex min-h-11 items-stretch justify-between gap-3 pl-3">
@@ -41,7 +43,7 @@ export function GuessPanel<T extends string>({ summary, onChange, legend, option
           </button>
         )}
       </div>
-      <div ref={guessRef} className="min-w-0">
+      <div ref={guessRef} className={`min-w-0 ${nudged ? "outline-ink outline-4 outline-offset-4 outline-dashed" : ""}`}>
         <PictureChoice<T> legend={legend} size="text" options={options} value={value} onChange={onPick} disabled={locked} />
       </div>
     </div>

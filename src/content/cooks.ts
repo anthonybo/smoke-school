@@ -117,8 +117,10 @@ export const guessText = {
   /** Pip, while the question is up. */
   pip: "One guess before it cooks.",
   announce: (question: string) => `One guess before it cooks. ${question}`,
-  needGuess: "Pick a guess first. Any guess will do.",
+  needGuess: "Pick a guess first.",
   cookIt: "Cook it",
+  /** The Start button until a guess is picked: it says what is missing instead of looking ready. */
+  pickFirst: "Pick a guess above",
   plan: "Your plan",
   change: "Change",
   changeWhat: " the plan",

@@ -65,6 +65,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
     <CookStage
       status={status}
       startLabel={cook.startLabel}
+      notReady={cook.needsGuess}
       onStart={cook.start}
       grill={
         <PelletGrill
@@ -91,6 +92,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
             onPick={(value) => cook.pick({ value, riseF: guessOptions.find((o) => o.value === value)!.riseF })}
             locked={status === "running"}
             guessRef={guessRef}
+            nudged={cook.nudged}
           />
         ) : (
           <div ref={planRef} className="min-w-0">

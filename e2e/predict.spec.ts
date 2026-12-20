@@ -38,7 +38,7 @@ test("the first Start asks for a guess and does not start the cook", async ({ pa
   // The plan is folded to one line, and nothing is cooking or cooked.
   await expect(page.getByText("Foil, pit at 250°F")).toBeVisible();
   await expect(page.getByRole("group", { name: "Wrap at the stall" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pick a guess above" })).toBeVisible();
   await expect(page.getByRole("button", { name: /cooking/i })).toHaveCount(0);
   await expect(page.getByTestId("result-heading")).toHaveCount(0);
   await expect(page.getByRole("status")).not.toContainText("Cook started");
@@ -48,11 +48,18 @@ test("Cook it without a guess nudges instead of cooking", async ({ page }) => {
   await gotoReady(page, "/learn/ribs");
   await choose(page, "Foil");
   await press(page, /start the cook/i);
-  await press(page, "Cook it");
+  // Until a guess is picked the button says what is missing, and there is no "Cook it" to press.
+  await expect(page.getByRole("button", { name: "Cook it", exact: true })).toHaveCount(0);
+  await press(page, "Pick a guess above");
   await expect(page.getByRole("status")).toContainText("Pick a guess first");
-  await expect(page.getByText("Pick a guess first. Any guess will do.").first()).toBeVisible();
+  await expect(page.getByText("Pick a guess first.").first()).toBeVisible();
   await expect(page.getByTestId("result-heading")).toHaveCount(0);
+  // Pressing it takes focus to the first option.
+  await expect(guessGroup(page, /When will Pip read/).getByRole("radio").first()).toBeFocused();
+  // Picking a guess turns it into the go button.
+  await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pick a guess above" })).toHaveCount(0);
 });
 
 test("with a guess the cook runs and the result leads with the guess", async ({ page }) => {

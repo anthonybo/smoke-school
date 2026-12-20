@@ -94,6 +94,8 @@ export function usePredictedCook<O extends { value: string }>({
     if (!asked && !guess) {
       setNudge(guessText.needGuess);
       announce(guessText.needGuess);
+      // Take them to what is missing: the first guess option.
+      guessRef.current?.querySelector<HTMLInputElement>("input")?.focus();
       return;
     }
     setNudge(null);
@@ -147,7 +149,11 @@ export function usePredictedCook<O extends { value: string }>({
     asked,
     /** What Pip's bubble must say right now, if anything: a nudge, or the line for the guess stage. */
     prompt: nudge ?? (guessing && status === "idle" ? guessText.pip : null),
-    startLabel: guessing && status !== "running" ? guessText.cookIt : undefined,
+    startLabel: guessing && status !== "running" ? (guess ? guessText.cookIt : guessText.pickFirst) : undefined,
+    /** The guess stage is up and no guess is picked: Start is not ready, and the options need attention. */
+    needsGuess: guessing && status === "idle" && !guess,
+    /** Start was pressed without a guess. */
+    nudged: nudge === guessText.needGuess,
     start,
     decided,
     change,
