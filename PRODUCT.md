@@ -44,9 +44,13 @@ Teaches the method professionals use, synthesized from sourced research (`docs/r
 
 ## Capabilities and Constraints
 
-- Steps: basics (terms), wings (worked example: low-only vs smoke-low-finish-hot), ribs (guided practice,
-  mild stall, wrap decision), tri-tip (independent practice: pull before sear, carryover), slicing against
-  the grain, a 3-question recall check.
+- Steps: basics (an opening guess, then four terms), wings (worked example: low-only vs
+  smoke-low-finish-hot), ribs (guided practice, mild stall, wrap decision), tri-tip (independent practice:
+  pull before sear, carryover), slicing against the grain, and a final step of four decision questions
+  (one on a cut the lesson never cooked), the learner's three cooks side by side, and a card to keep.
+- Each first cook asks for one guess before it runs and shows the guess against the result. The opening
+  guess on Basics is answered on the final step. Reasons and sources: `docs/research/pedagogy-principles.md`
+  and `docs/research/online-learners.md`.
 - The simulator is a simplified teaching model, not a cooking timer; the UI says so.
 - Food safety stated plainly: USDA minimums 165°F poultry, 145°F + 3-minute rest for whole beef and pork
   cuts; medium-rare tri-tip is below USDA's number and the app says so.

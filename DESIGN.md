@@ -260,6 +260,15 @@ Pip's bubble, feedback, quiz questions, the timeline strip, the data table: pape
 ### Result Stamp
 The cook feedback opens with a stamp, an ink rectangle with orange Anton caps rotated -2deg across the card's top edge, carrying the tone word ("Result", "Close", "Try again"): an outcome, not a score. It reports the result; it is not a section label. Under it: an Anton verdict and a three-column "What happened / Why / Try next" definition list.
 
+### Guess Panel (before a first cook)
+Takes the decision's place in the right column so the step is no taller than before. Top: a paper strip, 44px, with "Your plan" in Anton and the choice in Franklin 800, and a "Change" control divided off by a 3px ink rule. Under it one fieldset: the question as an Anton legend, three compact paper tiles (56px min) with centred words and an optional second line for the number. The Start button reads "Cook it". The guess then appears on the timeline as a "Your guess" toner tag (a flag on the time axis for ribs, a tick at the guessed temperature for tri-tip), and the result card opens with a "Your guess" block above a dashed rule.
+
+### Word Tabs (Basics)
+Four tabs in two labelled pairs ("Two temperatures", "Two surprises") over one paper card. Selected tab: solid ink with orange Anton; read tabs carry a tick. The card holds an Anton heading, two or three lines, and one small toner drawing.
+
+### Final Step Blocks
+Question cards: paper, an Anton number and an ink cut tag ("Ribs", "New cut: pork shoulder"), radio rows with a 2px border (4px when chosen), and the chosen option's explanation indented under it behind a 3px ink rule. "Back to your first guess": one large Anton figure beside three horizontal bars (fastest, yours outlined, slowest). "Three cooks": three rows on one shared time axis, each with an Anton time and ending temperature and a "Your cook" or "The lesson's plan" tag (the plan drawn dashed). The card to keep: three ruled columns, small-caps row labels, and a blank "Next cook" line; printed alone, black on white.
+
 ### Pit Controller
 The grill's own controller as real radios: an ink housing (8px radius) with a paper PIT readout in Anton and a row of paper-outlined keys (4px radius, 40px min target), the selected key filled paper. At 1280px and up it sits absolutely over the drawn hopper in one row; below that it is a full-width bar under the grill. When the plan fixes the temperature it becomes a single readout line.
 
