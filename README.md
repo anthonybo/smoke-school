@@ -12,7 +12,7 @@
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white">
   <img alt="WCAG 2.1 AA" src="https://img.shields.io/badge/WCAG-2.1%20AA-2FB673?style=flat-square">
-  <img alt="81 unit tests, 53 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-81%20unit%20%C2%B7%2053%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
+  <img alt="81 unit tests, 57 end-to-end tests on desktop and phone" src="https://img.shields.io/badge/tests-81%20unit%20%C2%B7%2057%20e2e%20%C3%97%202%20devices-FF8A3D?style=flat-square">
 </p>
 
 <p align="center">
@@ -64,15 +64,24 @@ Six steps, one URL each, about ten minutes. Progress is saved in the browser.
 ### Guess, cook, compare
 
 The first time you press Start on a cook, it doesn't start. Your plan folds to one line and a single
-question takes its place. Your guess is flagged on the timeline, the cook runs, and the result card opens
-with what you guessed, what happened, and the cause.
+question takes its place. Your guess is flagged on the timeline and the cook runs. The result card is
+built to be read at a glance: the verdict, the figures that matter, your guess beside what happened,
+and the step's options side by side with the method's pick marked.
 
 <p align="center">
-  <img src="docs/screenshots/ribs-result.jpg" alt="The ribs result: the cook curve with the stall band shaded, a flag where the learner guessed the finish, and a result card that begins 'Your guess' and then gives what happened, why, and what to try next." width="100%">
+  <img src="docs/screenshots/ribs-result.jpg" alt="The ribs result: the cook curve with the stall band shaded and a flag where the learner guessed the finish. The result card shows the verdict, three large figures (time, time in the stall, bark), the guess beside the actual time, and the three wraps side by side with foil marked as the method's pick." width="100%">
 </p>
 
 Later cooks on the same step start straight away, with the last run kept as a dotted line, so trying a
-different wrap or pull temperature costs one tap.
+different wrap or pull temperature costs one tap. Each option you cook fills in its row under "Which way
+is best?".
+
+"Show the numbers" opens the cook's data table in a drawer, with the rows where something happened
+(stall, wrap, pull) picked out.
+
+<p align="center">
+  <img src="docs/screenshots/numbers-drawer.jpg" alt="The numbers drawer open on the right: a table of time, pit temperature and internal temperature, with the stall, wrap, unwrap and pull rows highlighted in orange. The page behind is dimmed." width="100%">
+</p>
 
 ### An opening guess the lesson comes back to
 
@@ -176,7 +185,8 @@ criterion-by-criterion plan is in [PRODUCT.md](PRODUCT.md) (Accessibility & Incl
 - **One always-mounted status region** announces guess prompts, cook results and each answer's
   explanation (WCAG 4.1.3). Focus moves only to something your own action just brought up.
 - **Charts have text equivalents.** The cook chart is decorative; a sentence summary and a full data
-  table carry the same numbers. The three-cooks comparison states each time and temperature as text.
+  table carry the same numbers. The table opens in a drawer built on a native modal dialog (Escape
+  closes it, focus returns to the button). The three-cooks comparison states each time and temperature as text.
 - **Every state is a word as well as a shape.** Done steps say "(done)" and keep a torn stub with a
   tick; the current step says "You are here"; results carry a tag ("Result", "Close", "Try again").
 - **Measured colour pairs.** Text is ink on orange (7.8:1), paper (16.6:1) or green (7.0:1). Orange is
