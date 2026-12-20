@@ -107,3 +107,11 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [DESIGN.md](DESIGN.md).
 **With more time:** a screen-reader pass, testing on real beginners, a bend test the learner performs on
 the ribs, and a sear you can watch on the tri-tip. [MISTAKES.md](MISTAKES.md) lists fixes that were tried
 and did not work.
+
+## Tools and time
+
+- **Built with** Next.js 16, React 19, TypeScript and Tailwind CSS 4 (Marker's starter), tested with
+  Vitest and Playwright plus axe-core. Animation is plain CSS and the drawings are hand-written SVG.
+- **AI:** I built this with Claude Code. It did the research, wrote the code and tests, and ran the
+  reviews; I set the scope, tested every screen and made the decisions.
+- **Time:** about 3–4 hours of my own time; the agent's research and reviews ran longer alongside.
