@@ -53,10 +53,9 @@ test("walks all six steps by keyboard and gets feedback on each interaction", as
 
   await next(page, "Slice");
   await choose(page, "Line B");
+  await expect(page.getByRole("status")).toContainText("At line B the lines change angle");
   await choose(page, "Across the grain");
-  await page.getByRole("button", { name: /check my cut/i }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText("Split where the grain turns");
+  await expect(page.getByRole("status")).toContainText("leaves short fibres");
 
   await next(page, "Check");
   for (const answer of CHECK_ANSWERS) await choose(page, answer);
