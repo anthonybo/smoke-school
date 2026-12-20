@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { TriTipOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
@@ -22,25 +22,27 @@ import { simulateCook } from "@/lib/sim/model";
 import { TRI_TIP_METHOD_PULL_F, TRI_TIP_PIT_F, TRI_TIP_PULL_OPTIONS, TRI_TIP_SEAR_PIT_F, triTipPlan } from "@/lib/sim/plans";
 
 const cut = CUTS["tri-tip"];
+/** The middle of the medium-rare window: the line the chart marks as the target. */
+const TRI_TIP_TARGET_F = Math.floor((cut.targets.idealF[0] + cut.targets.idealF[1]) / 2);
 type PullOption = `${(typeof TRI_TIP_PULL_OPTIONS)[number]}`;
 
 export function TriTipStep({ stepId }: { stepId: StepId }) {
   const { guideHidden, note } = useTutorial();
   const [pull, setPull] = useState<PullOption | null>(null);
   const pullF = pull ? Number(pull) : null;
-  const forecast = simulateCook(cut, triTipPlan(pullF ?? TRI_TIP_METHOD_PULL_F));
+  const forecast = useMemo(() => simulateCook(cut, triTipPlan(pullF ?? TRI_TIP_METHOD_PULL_F)), [pullF]);
   // The guess is relative to the pull ("10°F higher"), so it holds for any later pull.
   const { planRef, guessRef, ...cook } = usePredictedCook<{ value: TriTipGuessId; riseF: number }>({
     stepId,
     cook: pullF === null ? null : forecast,
     needDecision: triTipText.needPull,
-    question: `${triTipGuess.legend}…`,
+    question: triTipGuess.question,
     evaluate: (r) => evaluateTriTip(cut, r),
     outcome: (g, r) => triTipGuess.outcome({ id: g.value, riseF: g.riseF }, { pullF: r.pulledAtF, finalF: r.finalCoreF }),
     onCooked: (r) => note({ triTip: r.pulledAtF }),
   });
   const { result, index, sample, status, feedback, ghost, guess } = cook;
-  const guessOptions = pullF === null ? [] : triTipGuessOptions(cut, pullF);
+  const guessOptions = useMemo(() => (pullF === null ? [] : triTipGuessOptions(cut, pullF)), [pullF]);
   const guessEndF = guess && pullF !== null ? pullF + guess.riseF : null;
 
   const done = status === "done" && result;
@@ -81,7 +83,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
         ) : (
           <div ref={planRef} className="min-w-0">
             <PictureChoice<PullOption>
-              legend="Pull it at"
+              legend={triTipText.pullLegend}
               size="compact"
               value={pull}
               onChange={(v) => {
@@ -108,13 +110,10 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
           axisMinutes={120}
           maxTempF={170}
           marks={[
-            { tempF: 145, label: "USDA 145°F" },
-            { tempF: 132, label: "Medium-rare ~132°F", short: "Target 132°F" },
+            { tempF: cut.targets.safeF, label: triTipText.usdaMark },
+            { tempF: TRI_TIP_TARGET_F, label: triTipText.targetMark, short: triTipText.targetMarkShort },
           ]}
-          carryover={{
-            show: Boolean(done),
-            label: done ? `Sear + rest: ${Math.round(result.finalCoreF)}°F` : "",
-          }}
+          carryover={{ show: Boolean(done), lines: done ? triTipText.tail(result.finalCoreF) : [] }}
         />
       }
       data={

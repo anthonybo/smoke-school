@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { WingsOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
@@ -28,21 +28,23 @@ const GUESS_OPTIONS = wingsGuessOptions(cut).map((o) => ({ value: o.value, label
 export function WingsStep({ stepId }: { stepId: StepId }) {
   const { guideHidden, notes, note } = useTutorial();
   const [plan, setPlan] = useState<WingPlanId>("low");
-  const forecast = simulateCook(cut, wingsPlan(plan));
+  const forecast = useMemo(() => simulateCook(cut, wingsPlan(plan)), [plan]);
+  // Plans cooked once this cook is counted, the most recent last (the final step draws the last one).
+  const cooked = [...(notes.wings ?? []).filter((p) => p !== plan), plan];
+  const cookedBoth = cooked.length > 1;
   const { planRef, guessRef, ...cook } = usePredictedCook<{ value: WingsGuessId }>({
     stepId,
     cook: forecast,
-    needDecision: "",
     question: wingsGuess.legend,
-    evaluate: (r) => evaluateWings(cut, r, new Set([...(notes.wings ?? []), plan]).size > 1),
+    evaluate: (r) => evaluateWings(cut, r, cookedBoth),
     // Resolved by what they cook: one plan shows one skin; with both cooked the comparison is plain.
     outcome: (g, r) =>
       wingsGuess.outcome(
         g.value,
         { plan, insideF: r.pulledAtF, crisp: isCrisp(r.hotMinutes), hotPitF: WINGS_HOT_F },
-        new Set([...(notes.wings ?? []), plan]).size > 1 ? wingsCrispPlans(cut) : null,
+        cookedBoth ? wingsCrispPlans(cut) : null,
       ),
-    onCooked: () => note({ wings: [...new Set([...(notes.wings ?? []), plan])] }),
+    onCooked: () => note({ wings: cooked }),
   });
   const { result, index, sample, status, feedback, ghost } = cook;
 
@@ -95,7 +97,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
         ) : (
           <div ref={planRef} className="min-w-0">
             <PictureChoice<WingPlanId>
-              legend="Heat plan"
+              legend={wingsText.planLegend}
               value={plan}
               onChange={(v) => {
                 setPlan(v);
@@ -119,8 +121,8 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
           axisMinutes={90}
           maxTempF={200}
           marks={[
-            { tempF: WINGS_PULL_F, label: `Done ${WINGS_PULL_F}°F` },
-            { tempF: cut.targets.safeF, label: `Safe ${cut.targets.safeF}°F` },
+            { tempF: WINGS_PULL_F, label: wingsText.doneMark(WINGS_PULL_F) },
+            { tempF: cut.targets.safeF, label: wingsText.safeMark(cut.targets.safeF) },
           ]}
         />
       }

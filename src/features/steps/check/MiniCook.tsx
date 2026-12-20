@@ -1,5 +1,6 @@
 "use client";
 
+import { DISPLAY_FONT, FLYER, FONT, INK, PIP_GREEN } from "@/features/simulator/chart-theme";
 import { useElementWidth } from "@/lib/a11y/use-element-width";
 import { formatTemp } from "@/lib/sim/format";
 import type { CookResult } from "@/lib/sim/types";
@@ -17,8 +18,6 @@ const H = 104;
 /** Room on the right for the temperature tag that ends the curve. */
 const PAD = { l: 10, r: 68, t: 14, b: 24 };
 const MIN_F = 30;
-const INK = "#151515";
-const FONT = "var(--font-franklin)";
 
 /**
  * A small cook curve in the big timeline's grammar (toner line, dashed plan, green end dot, toner tag).
@@ -51,9 +50,9 @@ export function MiniCook({ result, plan, axisMinutes, maxTempF }: Props) {
         <path d={`M${PAD.l} ${endY} H${endX}`} stroke={INK} strokeWidth="1.5" strokeDasharray="3 5" />
         <path d={d} fill="none" stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap={plan ? "butt" : "round"} strokeDasharray={plan ? "10 7" : undefined} />
         <path d={`M${endX} ${endY} V${H - PAD.b}`} stroke={INK} strokeWidth="3" />
-        <circle cx={endX} cy={endY} r="7" fill="#2FB673" stroke={INK} strokeWidth="4" />
+        <circle cx={endX} cy={endY} r="7" fill={PIP_GREEN} stroke={INK} strokeWidth="4" />
         <rect x={endX + 13} y={endY - 10} width={tagW} height="20" fill={INK} />
-        <text x={endX + 13 + tagW / 2} y={endY + 5} textAnchor="middle" fontFamily="var(--font-anton)" fontSize="14" letterSpacing="1" fill="#FF8A3D">
+        <text x={endX + 13 + tagW / 2} y={endY + 5} textAnchor="middle" fontFamily={DISPLAY_FONT} fontSize="14" letterSpacing="1" fill={FLYER}>
           {label}
         </text>
       </svg>

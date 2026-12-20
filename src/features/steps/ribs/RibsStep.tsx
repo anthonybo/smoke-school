@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { RibsOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
@@ -25,8 +25,6 @@ import { FoilPicture, NoWrapPicture, PaperPicture } from "./wrap-pictures";
 
 const cut = CUTS.ribs;
 
-const WRAP_LABEL = { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>;
-
 /** The guess as it was made: a time, for one pit temperature and wrap. Later cooks are held against it. */
 interface RibsGuess {
   value: WrapKind;
@@ -39,7 +37,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
   const { announce, guideHidden, note } = useTutorial();
   const [pit, setPit] = useState(250);
   const [wrap, setWrap] = useState<WrapKind | null>(null);
-  const forecast = simulateCook(cut, ribsPlan(pit, wrap ?? "none"));
+  const forecast = useMemo(() => simulateCook(cut, ribsPlan(pit, wrap ?? "none")), [pit, wrap]);
   const { planRef, guessRef, ...cook } = usePredictedCook<RibsGuess>({
     stepId,
     cook: wrap ? forecast : null,
@@ -53,7 +51,8 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
     },
   });
   const { result, index, sample, status, feedback, ghost, guess } = cook;
-  const guessOptions = wrap ? ribsGuessOptions(cut, pit, wrap) : [];
+  const planToStall = useMemo(() => untilStall(forecast), [forecast]);
+  const guessOptions = useMemo(() => (wrap ? ribsGuessOptions(cut, pit, wrap) : []), [pit, wrap]);
 
   const minute = sample?.minute ?? 0;
   const ev = (k: string) => result?.events.find((e) => e.kind === k);
@@ -114,7 +113,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
         ) : (
           <div ref={planRef} className="min-w-0">
             <PictureChoice<WrapKind>
-              legend="Wrap at the stall"
+              legend={ribsText.wrapLegend}
               value={wrap}
               onChange={(v) => {
                 setWrap(v);
@@ -122,9 +121,9 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
               }}
               disabled={status === "running"}
               options={[
-                { value: "foil", label: WRAP_LABEL.foil, picture: <FoilPicture /> },
-                { value: "paper", label: WRAP_LABEL.paper, picture: <PaperPicture /> },
-                { value: "none", label: WRAP_LABEL.none, picture: <NoWrapPicture /> },
+                { value: "foil", label: ribsText.wraps.foil, picture: <FoilPicture /> },
+                { value: "paper", label: ribsText.wraps.paper, picture: <PaperPicture /> },
+                { value: "none", label: ribsText.wraps.none, picture: <NoWrapPicture /> },
               ]}
             />
           </div>
@@ -136,9 +135,9 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
           index={index}
           ghost={ghost}
           // Before the first cook the plan line stops where the stall begins: the rest is the guess.
-          forecast={cook.asked ? forecast : untilStall(forecast)}
+          forecast={cook.asked ? forecast : planToStall}
           guess={guess ? { kind: "time", minute: guess.minutes, label: guessText.tag, short: guessText.tagShort, text: ribsGuess.chart(guess.minutes) } : null}
-          band={{ fromF: 150, toF: 170, label: "STALL 150–170°F", short: "STALL" }}
+          band={{ fromF: 150, toF: 170, label: ribsText.stallBand, short: ribsText.stallBandShort }}
           axisMinutes={300}
           height={128}
           maxTempF={230}

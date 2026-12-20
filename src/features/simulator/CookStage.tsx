@@ -1,7 +1,7 @@
 "use client";
 
 import { PlayIcon } from "@/components/ui/Icons";
-import { insideLabel } from "@/content/cooks";
+import { cookText, insideLabel } from "@/content/cooks";
 import type { CookStatus } from "./use-cook-playback";
 
 interface Props {
@@ -47,7 +47,7 @@ export function CookStage({ grill, controller, insideF, bubble, decision, status
           aria-disabled={running}
           className="bg-ink text-flyer font-display flex min-h-18 w-full items-center justify-center gap-3 text-4xl uppercase short-xl:min-h-14 short-xl:text-3xl shadow-[7px_7px_0_var(--color-paper)] transition-transform duration-150 ease-(--ease-paper) active:translate-x-1 active:translate-y-1 active:shadow-[3px_3px_0_var(--color-paper)] aria-disabled:cursor-wait"
         >
-          {running ? "Cooking…" : (startLabel ?? (status === "done" ? "Cook it again" : "Start the cook"))}
+          {running ? cookText.cooking : (startLabel ?? (status === "done" ? cookText.again : cookText.start))}
           {running ? null : <PlayIcon />}
         </button>
       </div>

@@ -3,6 +3,7 @@
 import { useElementWidth } from "@/lib/a11y/use-element-width";
 import type { CookResult, Sample } from "@/lib/sim/types";
 import { type Box, firstClear, textBox, textWidth } from "./chart-layout";
+import { DISPLAY_FONT, FLYER, FONT, INK, PAPER, PIP_GREEN } from "./chart-theme";
 
 export interface TimelineMark {
   tempF: number;
@@ -36,7 +37,7 @@ interface Props {
   /** A labelled horizontal band, e.g. the ribs stall at 150–170°F. */
   band?: { fromF: number; toF: number; label: string; short?: string };
   /** Show the post-pull carryover (sear + rest) once the cook is done. */
-  carryover?: { show: boolean; label: string };
+  carryover?: { show: boolean; lines: string[] };
   /** Chart height in px; the ribs step uses more so the stall band reads. */
   height?: number;
   /** `text` is the marker in words, for screen readers (the chart itself is hidden from them). */
@@ -46,9 +47,6 @@ interface Props {
 const DEFAULT_H = 112;
 const PAD = { l: 12, r: 16, t: 14, b: 26 };
 const MIN_F = 30;
-const INK = "#151515";
-const FONT = "var(--font-franklin)";
-const PAPER = "#F4F4F0";
 /** A paper halo behind chart words, so a line running under one never makes it unreadable. */
 const HALO = { stroke: PAPER, strokeWidth: 4, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
 /** Room after the pull for the carryover tail and its label. */
@@ -130,7 +128,7 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
   const tickX = guess?.kind === "temp" && tailOf ? x(tailOf.totalMinutes + TAIL_MIN) + 3 : null;
   const tickY = guess?.kind === "temp" ? y(guess.tempF) : 0;
   const tailShown = Boolean(carryover?.show && result);
-  const tailLines = tailShown && carryover ? [...carryover.label.split(": "), ...(tickX !== null ? [flagText] : [])] : [];
+  const tailLines = tailShown && carryover ? [...carryover.lines, ...(tickX !== null ? [flagText] : [])] : [];
   // Under the PULLED tag and above the corner caption, however many lines there are.
   const tailTop = result ? Math.max(nowTagY + 28, Math.min(y(result.finalCoreF) + 16, base - 18 - (tailLines.length - 1) * LINE)) : 0;
   const tailLabelX = result ? x(result.totalMinutes + TAIL_MIN) + (tickX !== null ? 20 : 4) : 0;
@@ -200,15 +198,8 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
             <Tag x={width - PAD.r} y={y(band.fromF) + 9} text={bandText} />
           </g>
         ) : null}
-        {marks.map((m, i) => (
-          <g key={m.label}>
-            <path d={`M${PAD.l} ${y(m.tempF)} H${width - PAD.r}`} stroke={INK} strokeWidth="1.5" strokeDasharray="3 5" />
-            {/* Top-left, where the curve is still cold and low; the right side is where it ends and the
-                NOW/PULLED tag lands. Alternate sides of the line so close marks (165/175°F) never collide. */}
-            <text x={PAD.l + 4} y={markY(m, i)} fontFamily={FONT} fontWeight="800" fontSize="12" fill={INK} {...HALO}>
-              {markText(m)}
-            </text>
-          </g>
+        {marks.map((m) => (
+          <path key={m.label} d={`M${PAD.l} ${y(m.tempF)} H${width - PAD.r}`} stroke={INK} strokeWidth="1.5" strokeDasharray="3 5" />
         ))}
         <path d={`M${PAD.l} ${H - PAD.b} H${width - PAD.r}`} stroke={INK} strokeWidth="3" />
         {Array.from({ length: Math.floor(spanMin / tickEvery) + 1 }, (_, i) => i * tickEvery).map((m) => (
@@ -248,12 +239,19 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
             </text>
           </g>
         ) : null}
+        {/* Mark labels go on after the curves, on a paper patch: on a narrow chart the plan line and the
+            curve climb straight through the top-left corner, and a halo alone left dashes between the
+            letters. Top-left is where the curve is still cold and low; labels alternate sides of their
+            line so close marks (165/175°F) never collide. */}
+        {marks.map((m, i) => (
+          <Label key={m.label} x={PAD.l + 4} y={markY(m, i)} text={markText(m)} size={12} />
+        ))}
         {now ? (
           <g>
             <path d={`M${x(now.minute)} ${nowTop} V${H - PAD.b}`} stroke={INK} strokeWidth="3" />
             {/* Right of the line when it fits (the target labels are on the left), else left of it. */}
             <Tag x={x(now.minute)} y={nowTagY} text={finished ? "PULLED" : "NOW"} above right={x(now.minute) + 4 + tagWidth(finished ? "PULLED" : "NOW") <= width - 2} />
-            <circle cx={x(now.minute)} cy={y(now.coreF)} r="8" fill="#2FB673" stroke={INK} strokeWidth="4" />
+            <circle cx={x(now.minute)} cy={y(now.coreF)} r="8" fill={PIP_GREEN} stroke={INK} strokeWidth="4" />
           </g>
         ) : null}
         {flagX !== null ? (
@@ -266,11 +264,8 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
         {tickX !== null ? (
           <g>
             <path d={`M${tickX} ${tickY} h12`} stroke={INK} strokeWidth="4" />
-            {tailShown ? null : (
-              <text x={tickX + 17} y={tickY + 4} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
-                {flagText}
-              </text>
-            )}
+            {/* On a patch too: a guess often lands within a few degrees of a target line. */}
+            {tailShown ? null : <Label x={tickX + 17} y={tickY + 4} text={flagText} />}
           </g>
         ) : null}
         {/* Bottom-right: the curve ends top-right, so this corner stays empty. */}
@@ -280,6 +275,19 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
       </svg>
       {guess ? <p className="sr-only">{guess.text}</p> : null}
     </div>
+  );
+}
+
+/** Chart words on a patch of paper, so no line shows through or between the letters. */
+function Label({ x, y, text, size = 11 }: { x: number; y: number; text: string; size?: number }) {
+  const box = textBox(x, y, text, size);
+  return (
+    <g>
+      <rect x={box.l - 3} y={box.t - 1} width={box.r - box.l + 4} height={box.b - box.t + 1} fill={PAPER} />
+      <text x={x} y={y} fontFamily={FONT} fontWeight="800" fontSize={size} fill={INK} {...HALO}>
+        {text}
+      </text>
+    </g>
   );
 }
 
@@ -293,7 +301,7 @@ function Tag({ x, y, text, above, right }: { x: number; y: number; text: string;
   return (
     <g>
       <rect x={left} y={top} width={w} height="18" fill={INK} />
-      <text x={left + w / 2} y={top + 14} textAnchor="middle" fontFamily="var(--font-anton)" fontSize="13" letterSpacing="1" fill="#FF8A3D">
+      <text x={left + w / 2} y={top + 14} textAnchor="middle" fontFamily={DISPLAY_FONT} fontSize="13" letterSpacing="1" fill={FLYER}>
         {text}
       </text>
     </g>

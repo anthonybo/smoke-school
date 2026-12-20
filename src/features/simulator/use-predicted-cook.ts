@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type GuessOutcome, guessText } from "@/content/cooks";
+import { type GuessOutcome, cookText, guessText } from "@/content/cooks";
 import type { StepId } from "@/content/steps";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
 import type { Feedback } from "@/lib/sim/evaluate";
@@ -9,14 +9,14 @@ import type { CookResult } from "@/lib/sim/types";
 import { useCookPlayback } from "./use-cook-playback";
 
 /** "plan": the decision and Start. "guess": the decision is folded away and one guess is asked. */
-export type CookStageId = "plan" | "guess";
+type CookStageId = "plan" | "guess";
 
 interface Options<O extends { value: string }> {
   stepId: StepId;
   /** The cook for the decision on screen, or null while the decision is incomplete. */
   cook: CookResult | null;
-  /** Said instead of cooking when there is no decision yet. */
-  needDecision: string;
+  /** Said instead of cooking when there is no decision yet (steps that always have one leave it out). */
+  needDecision?: string;
   /** The guess question, for the announcement when it appears. */
   question: string;
   evaluate: (result: CookResult) => Feedback;
@@ -64,7 +64,7 @@ export function usePredictedCook<O extends { value: string }>({
     onCooked(r);
     if (offScreen) return;
     const guessLine = oc ? ` ${guessText.heading}: ${oc.guess} ${oc.actual} ${oc.cause}` : "";
-    announce(`Cook finished: ${fb.verdict}.${guessLine} ${fb.what}`);
+    announce(`${cookText.finished(fb.verdict)}${guessLine} ${fb.what}`);
   });
 
   // Focus follows the learner's own Start or Change to the controls that replaced the ones they used.
@@ -78,8 +78,10 @@ export function usePredictedCook<O extends { value: string }>({
 
   function start() {
     if (!cook) {
-      setNudge(needDecision);
-      announce(needDecision);
+      if (needDecision) {
+        setNudge(needDecision);
+        announce(needDecision);
+      }
       return;
     }
     if (!asked && stage === "plan") {
@@ -99,7 +101,7 @@ export function usePredictedCook<O extends { value: string }>({
     if (result) setGhost(result);
     setFeedback(null);
     setGuessOutcome(null);
-    announce("Cook started.");
+    announce(cookText.started);
     play(cook);
   }
 

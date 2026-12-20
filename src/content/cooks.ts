@@ -12,7 +12,21 @@ export const insideLabel = "Inside the meat (Pip)";
 /** The tag on a cook's result card: an outcome word, not a score (PRODUCT.md: no scores, no empty praise). */
 export const feedbackToneWord = { good: "Result", close: "Close", off: "Try again" } as const;
 
+/** Words every cook step shares. */
+export const cookText = {
+  start: "Start the cook",
+  again: "Cook it again",
+  cooking: "Cooking…",
+  started: "Cook started.",
+  finished: (verdict: string) => `Cook finished: ${verdict}.`,
+  result: { what: "What happened", why: "Why", next: "Try next", onTo: (step: string) => `On to ${step}` },
+};
+
 export const ribsText = {
+  wrapLegend: "Wrap at the stall",
+  wraps: { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>,
+  stallBand: "STALL 150–170°F",
+  stallBandShort: "STALL",
   intro: "Ribs stall around 150–170°F. A wrap changes how long.",
   needWrap: "Pick a wrap first: foil, paper or none.",
   chartIdle: "Dashed line: the plan. The solid curve draws as the ribs cook.",
@@ -22,12 +36,18 @@ export const ribsText = {
   safeMarkShort: "USDA 145°F",
   climbing: "Climbing. Watch my number.",
   stall: "Barely climbing? That's the stall. The meat is sweating.",
-  wrapped: "Wrapped. No more sweating, so it climbs again.",
+  wrapped: "Wrapped. Less sweating, so it climbs again.",
   grillLabel: "Pellet grill with the lid open, a rack of baby back ribs on the grate, and Pip the thermometer on the hopper with his probes in the ribs",
   idleLabel: "Pellet grill preheating with the lid open and an empty grate; Pip the thermometer waits on the hopper with his probes coiled",
 };
 
 export const triTipText = {
+  pullLegend: "Pull it at",
+  usdaMark: "USDA 145°F",
+  targetMark: "Medium-rare ~132°F",
+  targetMarkShort: "Target 132°F",
+  /** The label at the end of the carryover tail, one line each. */
+  tail: (finalF: number) => ["Sear + rest", formatTemp(finalF)],
   intro: "Goal: medium-rare, 130–135°F after the sear.",
   needPull: "Pick a pull temperature first.",
   sear: "After the pull: tent it while the grill heats to 450–500°F, then sear 1–2 min a side.",
@@ -38,6 +58,9 @@ export const triTipText = {
 };
 
 export const wingsText = {
+  planLegend: "Heat plan",
+  doneMark: (f: number) => `Done ${formatTemp(f)}`,
+  safeMark: (f: number) => `Safe ${formatTemp(f)}`,
   intro: "Low the whole way is picked. Cook it, then cook the other plan.",
   plans: { low: "Low the whole way", "low-then-hot": "Low, then hot" } satisfies Record<WingPlanId, string>,
   climbing: "Smoking low first. Raw meat takes smoke best.",
@@ -73,9 +96,6 @@ export const guessText = {
 };
 
 const WRAP_WORD = { foil: "foil", paper: "paper", none: "no wrap" } satisfies Record<WrapKind, string>;
-/** Foil seals; paper breathes a little, so some evaporation goes on. */
-const WRAP_DID = { foil: "stopped", paper: "slowed" } as const;
-const WRAP_NAME = { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>;
 
 export const wingsGuess = {
   legend: "Which plan gives crisp skin?",
@@ -119,7 +139,7 @@ export const wingsGuess = {
 export const ribsGuess = {
   legend: (doneF: number) => `When will Pip read ${formatTemp(doneF)}?`,
   option: (minutes: number) => formatDuration(minutes),
-  summary: (pitF: number, wrap: WrapKind) => `${WRAP_NAME[wrap]}, pit at ${formatTemp(pitF)}`,
+  summary: (pitF: number, wrap: WrapKind) => `${ribsText.wraps[wrap]}, pit at ${formatTemp(pitF)}`,
   chart: (minutes: number) => `Your guess, flagged on the time axis: ${formatDuration(minutes)}.`,
   outcome(
     guess: { minutes: number; pitF: number; wrap: WrapKind },
@@ -147,13 +167,16 @@ export const ribsGuess = {
       cause:
         cook.wrap === "none"
           ? `With no wrap the ribs sweated through the whole stall: ${formatDuration(cook.stallMinutes)}.`
-          : `The ${cook.wrap} ${WRAP_DID[cook.wrap]} the sweating, so the stall lasted ${formatDuration(cook.stallMinutes)}, not ${formatDuration(cook.unwrappedStallMinutes)}.`,
+          : // The stall is counted up to the wrap, so foil and paper give the same figure: say what the wrap did to it.
+            `Wrapped part-way through the stall, the ribs spent ${formatDuration(cook.stallMinutes)} in it, not ${formatDuration(cook.unwrappedStallMinutes)}.`,
     };
   },
 };
 
 export const triTipGuess = {
   legend: "After the sear and rest, it ends",
+  /** The legend as a spoken question. */
+  question: "After the sear and rest, where does it end?",
   option: (id: TriTipGuessId, riseF: number) => (id === "same" ? "The same" : `${riseF}°F higher`),
   summary: (pullF: number) => `Pull at ${formatTemp(pullF)}`,
   mark: (endF: number) => `Your guess ${formatTemp(endF)}`,
