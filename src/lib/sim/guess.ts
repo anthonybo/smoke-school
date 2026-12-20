@@ -1,13 +1,13 @@
 import { isCrisp } from "./evaluate";
 import { simulateCook } from "./model";
-import { type WingPlanId, ribsPlan, triTipPlan, wingsPlan } from "./plans";
-import type { CookResult, CutProfile, WrapKind } from "./types";
+import { WING_PLAN_IDS, type WingPlanId, ribsPlan, triTipPlan, wingsPlan } from "./plans";
+import { WRAP_KINDS, type CookResult, type CutProfile, type WrapKind } from "./types";
 
 // The guess a learner makes before each first cook: the options, and how the cook compares with the one
 // they picked. Every number is read from the simulator for the learner's own choice; none is written in.
 
-const WRAPS: readonly WrapKind[] = ["foil", "paper", "none"];
-const WING_PLANS: readonly WingPlanId[] = ["low", "low-then-hot"];
+// Each option carries `correct`: the one the simulator supports. The screens never grade a guess, so
+// nothing on screen reads it; it is the builders' contract, and the tests hold it against the model.
 
 /** Time options are offered to the nearest five minutes ("about 3 h 35 min"). */
 export const GUESS_STEP_MINUTES = 5;
@@ -24,7 +24,7 @@ export interface RibsGuessOption {
  * the finish times of the other two wraps at the same pit, shortest first.
  */
 export function ribsGuessOptions(cut: CutProfile, pitF: number, wrap: WrapKind): RibsGuessOption[] {
-  return WRAPS.map((w) => ({
+  return WRAP_KINDS.map((w) => ({
     value: w,
     minutes: roundTo(simulateCook(cut, ribsPlan(pitF, w)).totalMinutes, GUESS_STEP_MINUTES),
     correct: w === wrap,
@@ -89,14 +89,14 @@ export type WingsGuessId = WingPlanId | "both";
 
 /** The plans the simulator gives crisp skin (the same rule the verdict and the drawing use). */
 export function wingsCrispPlans(cut: CutProfile): WingPlanId[] {
-  return WING_PLANS.filter((id) => isCrisp(simulateCook(cut, wingsPlan(id)).hotMinutes));
+  return WING_PLAN_IDS.filter((id) => isCrisp(simulateCook(cut, wingsPlan(id)).hotMinutes));
 }
 
 /** "Which plan gives crisp skin?" One plan, the other, or both. */
 export function wingsGuessOptions(cut: CutProfile): { value: WingsGuessId; correct: boolean }[] {
   const crisp = wingsCrispPlans(cut);
-  const answer: WingsGuessId | null = crisp.length === WING_PLANS.length ? "both" : (crisp[0] ?? null);
-  return ([...WING_PLANS, "both"] as const).map((value) => ({ value, correct: value === answer }));
+  const answer: WingsGuessId | null = crisp.length === WING_PLAN_IDS.length ? "both" : (crisp[0] ?? null);
+  return ([...WING_PLAN_IDS, "both"] as const).map((value) => ({ value, correct: value === answer }));
 }
 
 function roundTo(n: number, step: number): number {

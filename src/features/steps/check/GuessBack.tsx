@@ -1,7 +1,8 @@
 import { quizText, ribsSetting } from "@/content/quiz";
 import type { OpeningGuess } from "@/lib/progress/types";
 import { formatDuration } from "@/lib/sim/format";
-import { spreadAnswer, type RibsFinish, type RibsSpread } from "@/lib/sim/review";
+import type { RibsFinish, RibsSpread } from "@/lib/sim/review";
+import { openingAnswer } from "./opening-answer";
 
 interface Props {
   guess: OpeningGuess | undefined;
@@ -35,7 +36,7 @@ export function GuessBack({ guess, spread, own }: Props) {
           <p data-testid="spread" className="font-display text-5xl leading-none uppercase sm:text-6xl">
             {t.apart(spread.spreadMinutes)}
           </p>
-          <p className="mt-3 font-extrabold">{t.answer(spreadAnswer(spread.spreadMinutes))}</p>
+          <p className="mt-3 font-extrabold">{t.answer(openingAnswer(spread.spreadMinutes))}</p>
         </div>
         <div className="min-w-0">
           <p>{t.same}</p>

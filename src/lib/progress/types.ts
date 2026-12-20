@@ -1,8 +1,10 @@
-import type { StepId } from "@/content/steps";
+import { WING_PLAN_IDS, type CookChoices, type WingPlanId } from "@/lib/sim/plans";
+import { WRAP_KINDS, type WrapKind } from "@/lib/sim/types";
+import type { StepId } from "@/lib/steps";
 
 export const PROGRESS_VERSION = 2;
 
-export const OPENING_GUESSES = ["minutes", "half-hour", "hour-plus"] as const;
+const OPENING_GUESSES = ["minutes", "half-hour", "hour-plus"] as const;
 export type OpeningGuess = (typeof OPENING_GUESSES)[number];
 
 /**
@@ -10,15 +12,9 @@ export type OpeningGuess = (typeof OPENING_GUESSES)[number];
  * answered at the end with their own cooks, and the final step redraws those cooks side by side.
  * Choices only; the cooks themselves are re-simulated (the model is deterministic).
  */
-export interface Notes {
-  /** Basics: "how far apart can two cooks of the same rib recipe finish?" */
+export interface Notes extends CookChoices {
+  /** Basics: "how far apart can two rib cooks finish?" */
   opening?: OpeningGuess;
-  /** Wing heat plans cooked so far. */
-  wings?: ("low" | "low-then-hot")[];
-  /** The last ribs cook. */
-  ribs?: { pitF: number; wrap: "foil" | "paper" | "none" };
-  /** The last tri-tip pull temperature, °F. */
-  triTip?: number;
 }
 
 export interface Progress {
@@ -30,9 +26,6 @@ export interface Progress {
   updatedAt: string;
 }
 
-const WING_PLANS = ["low", "low-then-hot"];
-const WRAPS = ["foil", "paper", "none"];
-
 /** Keeps only well-formed notes, so a hand-edited or damaged store can't break a later step. */
 export function cleanNotes(value: unknown): Notes {
   if (!value || typeof value !== "object") return {};
@@ -40,12 +33,12 @@ export function cleanNotes(value: unknown): Notes {
   const notes: Notes = {};
   if ((OPENING_GUESSES as readonly unknown[]).includes(v.opening)) notes.opening = v.opening as OpeningGuess;
   if (Array.isArray(v.wings)) {
-    const plans = v.wings.filter((p): p is "low" | "low-then-hot" => WING_PLANS.includes(p as string));
+    const plans = v.wings.filter((p): p is WingPlanId => (WING_PLAN_IDS as readonly unknown[]).includes(p));
     if (plans.length) notes.wings = [...new Set(plans)];
   }
   const ribs = v.ribs as Record<string, unknown> | null | undefined;
-  if (ribs && typeof ribs === "object" && typeof ribs.pitF === "number" && WRAPS.includes(ribs.wrap as string)) {
-    notes.ribs = { pitF: ribs.pitF, wrap: ribs.wrap as "foil" | "paper" | "none" };
+  if (ribs && typeof ribs === "object" && typeof ribs.pitF === "number" && (WRAP_KINDS as readonly unknown[]).includes(ribs.wrap)) {
+    notes.ribs = { pitF: ribs.pitF, wrap: ribs.wrap as WrapKind };
   }
   if (typeof v.triTip === "number" && Number.isFinite(v.triTip)) notes.triTip = v.triTip;
   return notes;

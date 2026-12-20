@@ -1,4 +1,3 @@
-import type { Notes } from "@/lib/progress/types";
 import { CUTS } from "./cuts";
 import { simulateCook } from "./model";
 import {
@@ -8,14 +7,14 @@ import {
   ribsPlan,
   triTipPlan,
   wingsPlan,
+  type CookChoices,
   type WingPlanId,
 } from "./plans";
-import type { CookPlan, CookResult, CutId, WrapKind } from "./types";
+import { WRAP_KINDS, type CookPlan, type CookResult, type CutId, type WrapKind } from "./types";
 
 // What the final step looks back on: how far apart rib cooks finish, and the learner's three cooks
 // re-simulated from their saved choices (the model is deterministic, so the curves are the ones they saw).
 
-export const RIBS_WRAPS: readonly WrapKind[] = ["foil", "paper", "none"];
 /** The plan the ribs lesson teaches, drawn when the learner skipped that cook (method.md). */
 export const RIBS_LESSON = { pitF: 250, wrap: "foil" } as const satisfies { pitF: number; wrap: WrapKind };
 
@@ -38,17 +37,11 @@ export function ribsFinish(pitF: number, wrap: WrapKind): RibsFinish {
 
 /** Fastest and slowest finish across every pit temperature and wrap the ribs step offers. */
 export function ribsSpread(): RibsSpread {
-  const all = RIBS_PIT_OPTIONS.flatMap((pitF) => RIBS_WRAPS.map((wrap) => ribsFinish(pitF, wrap)));
+  const all = RIBS_PIT_OPTIONS.flatMap((pitF) => WRAP_KINDS.map((wrap) => ribsFinish(pitF, wrap)));
   const sorted = [...all].sort((a, b) => a.minutes - b.minutes);
   const fastest = sorted[0]!;
   const slowest = sorted.at(-1)!;
   return { fastest, slowest, spreadMinutes: slowest.minutes - fastest.minutes };
-}
-
-/** Which of the three opening answers the spread supports. */
-export function spreadAnswer(spreadMinutes: number): NonNullable<Notes["opening"]> {
-  if (spreadMinutes >= 60) return "hour-plus";
-  return spreadMinutes >= 20 ? "half-hour" : "minutes";
 }
 
 interface ReviewBase {
@@ -69,18 +62,18 @@ function isOption<T extends number>(options: readonly T[], value: number | undef
 }
 
 /** The learner's ribs cook, when the saved pit temperature is one the step offers. */
-export function ownRibs(notes: Notes): { pitF: number; wrap: WrapKind } | null {
-  return notes.ribs && isOption(RIBS_PIT_OPTIONS, notes.ribs.pitF) ? notes.ribs : null;
+export function ownRibs(choices: CookChoices): { pitF: number; wrap: WrapKind } | null {
+  return choices.ribs && isOption(RIBS_PIT_OPTIONS, choices.ribs.pitF) ? choices.ribs : null;
 }
 
 /**
  * Wings, ribs, tri-tip in lesson order: the learner's last cook of each where one is saved, otherwise the
  * lesson's own plan (marked `own: false`). Saved values the steps never offer count as skipped.
  */
-export function reviewCooks(notes: Notes): [ReviewCook, ReviewCook, ReviewCook] {
-  const wingPlan = notes.wings?.at(-1);
-  const ribs = ownRibs(notes);
-  const pull = isOption(TRI_TIP_PULL_OPTIONS, notes.triTip) ? notes.triTip : undefined;
+export function reviewCooks(choices: CookChoices): [ReviewCook, ReviewCook, ReviewCook] {
+  const wingPlan = choices.wings?.at(-1);
+  const ribs = ownRibs(choices);
+  const pull = isOption(TRI_TIP_PULL_OPTIONS, choices.triTip) ? choices.triTip : undefined;
 
   const wings = wingsPlan(wingPlan ?? "low-then-hot");
   const rack = ribsPlan((ribs ?? RIBS_LESSON).pitF, (ribs ?? RIBS_LESSON).wrap);

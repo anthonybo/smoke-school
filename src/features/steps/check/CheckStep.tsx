@@ -6,6 +6,7 @@ import { QUESTIONS, quizText, type QuizQuestion } from "@/content/quiz";
 import type { StepId } from "@/content/steps";
 import { GuideBubble } from "@/features/simulator/GuideBubble";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
+import type { Notes } from "@/lib/progress/types";
 import { ownRibs, reviewCooks, ribsFinish, ribsSpread } from "@/lib/sim/review";
 import { GuessBack } from "./GuessBack";
 import { KeepCard } from "./KeepCard";
@@ -55,7 +56,7 @@ export function CheckStep({ stepId }: { stepId: StepId }) {
   );
 }
 
-function Reveal({ notes, onStartOver }: { notes: ReturnType<typeof useTutorial>["notes"]; onStartOver: () => void }) {
+function Reveal({ notes, onStartOver }: { notes: Notes; onStartOver: () => void }) {
   const spread = useMemo(() => ribsSpread(), []);
   const cooks = useMemo(() => reviewCooks(notes), [notes]);
   const own = useMemo(() => {

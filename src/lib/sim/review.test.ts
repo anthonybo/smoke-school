@@ -1,14 +1,15 @@
 import { CUTS } from "./cuts";
 import { simulateCook } from "./model";
 import { RIBS_PIT_OPTIONS, TRI_TIP_METHOD_PULL_F, ribsPlan, triTipPlan, wingsPlan } from "./plans";
-import { RIBS_WRAPS, ownRibs, reviewCooks, ribsFinish, ribsSpread, spreadAnswer, triTipAfterWait, triTipCarryoverF } from "./review";
+import { ownRibs, reviewCooks, ribsFinish, ribsSpread, triTipAfterWait, triTipCarryoverF } from "./review";
+import { WRAP_KINDS } from "./types";
 
 describe("ribsSpread", () => {
   const spread = ribsSpread();
 
   it("bounds every pit and wrap the ribs step offers", () => {
     for (const pitF of RIBS_PIT_OPTIONS) {
-      for (const wrap of RIBS_WRAPS) {
+      for (const wrap of WRAP_KINDS) {
         const { minutes } = ribsFinish(pitF, wrap);
         expect(minutes).toBeGreaterThanOrEqual(spread.fastest.minutes);
         expect(minutes).toBeLessThanOrEqual(spread.slowest.minutes);
@@ -26,17 +27,8 @@ describe("ribsSpread", () => {
     expect(ribsFinish(250, "paper").minutes).toBe(simulateCook(CUTS.ribs, ribsPlan(250, "paper")).totalMinutes);
   });
 
-  it("makes 'an hour or more' the answer to the opening question", () => {
+  it("spans more than an hour, which is what the opening question's answer rests on", () => {
     expect(spread.spreadMinutes).toBeGreaterThanOrEqual(60);
-    expect(spreadAnswer(spread.spreadMinutes)).toBe("hour-plus");
-  });
-});
-
-describe("spreadAnswer", () => {
-  it("sorts a spread into the three opening answers", () => {
-    expect(spreadAnswer(8)).toBe("minutes");
-    expect(spreadAnswer(35)).toBe("half-hour");
-    expect(spreadAnswer(60)).toBe("hour-plus");
   });
 });
 

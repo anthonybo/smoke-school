@@ -1,5 +1,6 @@
-export const STEP_IDS = ["basics", "wings", "ribs", "tri-tip", "slice", "check"] as const;
-export type StepId = (typeof STEP_IDS)[number];
+import { stepIndex, type StepId } from "@/lib/steps";
+
+export { STEP_IDS, isStepId, stepIndex, type StepId } from "@/lib/steps";
 
 export interface StepMeta {
   id: StepId;
@@ -19,14 +20,6 @@ export const STEPS: StepMeta[] = [
   { id: "slice", short: "Slice", title: "Slice it right", instruction: "Find where the grain turns, then slice across it." },
   { id: "check", short: "Check", title: "Quick check", instruction: "Four calls to make. No score, just the why." },
 ];
-
-export function isStepId(value: string): value is StepId {
-  return (STEP_IDS as readonly string[]).includes(value);
-}
-
-export function stepIndex(id: StepId): number {
-  return STEP_IDS.indexOf(id);
-}
 
 export function getStep(id: StepId): StepMeta {
   return STEPS[stepIndex(id)]!;

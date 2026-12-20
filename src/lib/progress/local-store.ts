@@ -1,4 +1,4 @@
-import { isStepId } from "@/content/steps";
+import { isStepId } from "@/lib/steps";
 import type { ProgressStore } from "./store";
 import { PROGRESS_VERSION, cleanNotes, type Progress } from "./types";
 

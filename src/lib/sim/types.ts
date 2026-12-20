@@ -1,6 +1,7 @@
 export type CutId = "wings" | "ribs" | "tri-tip";
 
-export type WrapKind = "foil" | "paper" | "none";
+export const WRAP_KINDS = ["foil", "paper", "none"] as const;
+export type WrapKind = (typeof WRAP_KINDS)[number];
 
 export interface CutProfile {
   id: CutId;

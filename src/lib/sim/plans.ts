@@ -2,7 +2,18 @@ import type { CookPlan, WrapKind } from "./types";
 
 // The method each step teaches (docs/research/method.md), as simulator plans.
 
-export type WingPlanId = "low" | "low-then-hot";
+export const WING_PLAN_IDS = ["low", "low-then-hot"] as const;
+export type WingPlanId = (typeof WING_PLAN_IDS)[number];
+
+/** A learner's choices on the three cook steps: enough to simulate each cook again. */
+export interface CookChoices {
+  /** Wing heat plans cooked so far, the most recent last. */
+  wings?: WingPlanId[];
+  /** The last ribs cook. */
+  ribs?: { pitF: number; wrap: WrapKind };
+  /** The last tri-tip pull temperature, °F. */
+  triTip?: number;
+}
 
 export const WINGS_LOW_F = 250;
 export const WINGS_HOT_F = 425;

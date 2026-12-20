@@ -74,7 +74,8 @@ export function evaluateRibs(
   const why =
     wrap === "none"
       ? `Unwrapped, the ribs sweat and the evaporation held them in the stall for ${stall}.`
-      : `Wrapping stopped the evaporation that causes the stall, so they only sat there ${stall}.`;
+      : // Foil seals; paper breathes a little.
+        `The ${wrap} ${wrap === "foil" ? "stopped" : "cut"} the evaporation that causes the stall, so they only sat there ${stall}.`;
   const next =
     wrap === "none"
       ? "Try a foil wrap at the stall and compare the time."
