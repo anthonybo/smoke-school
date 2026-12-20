@@ -43,6 +43,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
   const { planRef, guessRef, ...cook } = usePredictedCook<RibsGuess>({
     stepId,
     cook: wrap ? forecast : null,
+    needDecisionLabel: ribsText.pickWrap,
     needDecision: ribsText.needWrap,
     question: ribsGuess.legend(RIBS_DONE_F),
     evaluate: (r) => evaluateRibs(cut, ribsPlan(pit, wrap ?? "none"), r, wrap ?? "none"),
@@ -97,7 +98,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
     <CookStage
       status={status}
       startLabel={cook.startLabel}
-      notReady={cook.needsGuess}
+      notReady={cook.notReady}
       onStart={cook.start}
       grill={
         <PelletGrill
@@ -127,7 +128,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
             nudged={cook.nudged}
           />
         ) : (
-          <div ref={planRef} className="min-w-0">
+          <div ref={planRef} className={`min-w-0 ${cook.nudgedPlan ? "outline-ink outline-4 outline-offset-4 outline-dashed" : ""}`}>
             <PictureChoice<WrapKind>
               legend={ribsText.wrapLegend}
               value={wrap}

@@ -74,7 +74,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
     <CookStage
       status={status}
       startLabel={cook.startLabel}
-      notReady={cook.needsGuess}
+      notReady={cook.notReady}
       onStart={cook.start}
       grill={
         <PelletGrill

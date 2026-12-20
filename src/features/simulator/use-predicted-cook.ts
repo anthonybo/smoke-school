@@ -17,6 +17,8 @@ interface Options<O extends { value: string }> {
   cook: CookResult | null;
   /** Said instead of cooking when there is no decision yet (steps that always have one leave it out). */
   needDecision?: string;
+  /** The Start button's words until there is a decision: it says what is missing instead of looking ready. */
+  needDecisionLabel?: string;
   /** The guess question, for the announcement when it appears. */
   question: string;
   evaluate: (result: CookResult) => Feedback;
@@ -35,6 +37,7 @@ export function usePredictedCook<O extends { value: string }>({
   stepId,
   cook,
   needDecision,
+  needDecisionLabel,
   question,
   evaluate,
   outcome,
@@ -49,6 +52,7 @@ export function usePredictedCook<O extends { value: string }>({
   const [guessOutcome, setGuessOutcome] = useState<GuessOutcome | null>(null);
   const [ghost, setGhost] = useState<CookResult | null>(null);
   const [nudge, setNudge] = useState<string | null>(null);
+  const [planNudged, setPlanNudged] = useState(false);
   const planRef = useRef<HTMLDivElement>(null);
   const guessRef = useRef<HTMLDivElement>(null);
   /** Set by the learner's own action; the effect below moves focus once the new stage is on screen. */
@@ -79,8 +83,12 @@ export function usePredictedCook<O extends { value: string }>({
   function start() {
     if (!cook) {
       if (needDecision) {
-        setNudge(needDecision);
+        // Announced, ringed and focused, but Pip keeps his line: it holds the step's goal, and swapping
+        // it for a shorter one moved the page on a phone.
+        setPlanNudged(true);
         announce(needDecision);
+        // Take them to what is missing: the first option of the decision.
+        planRef.current?.querySelector<HTMLInputElement>("input")?.focus();
       }
       return;
     }
@@ -110,6 +118,7 @@ export function usePredictedCook<O extends { value: string }>({
   /** The decision changed. Before the first cook the guess was about the old decision, so it goes too. */
   function decided() {
     setNudge(null);
+    setPlanNudged(false);
     if (!asked) {
       setGuess(null);
       setStage("plan");
@@ -136,6 +145,8 @@ export function usePredictedCook<O extends { value: string }>({
   }
 
   const guessing = stage === "guess";
+  const needsDecision = !cook && status !== "running";
+  const needsGuess = guessing && status === "idle" && !guess;
   return {
     stage,
     status,
@@ -149,10 +160,12 @@ export function usePredictedCook<O extends { value: string }>({
     asked,
     /** What Pip's bubble must say right now, if anything: a nudge, or the line for the guess stage. */
     prompt: nudge ?? (guessing && status === "idle" ? guessText.pip : null),
-    startLabel: guessing && status !== "running" ? (guess ? guessText.cookIt : guessText.pickFirst) : undefined,
-    /** The guess stage is up and no guess is picked: Start is not ready, and the options need attention. */
-    needsGuess: guessing && status === "idle" && !guess,
-    /** Start was pressed without a guess. */
+    startLabel: needsDecision ? needDecisionLabel : guessing && status !== "running" ? (guess ? guessText.cookIt : guessText.pickFirst) : undefined,
+    /** A decision or a guess is still missing: Start is drawn as not ready and says which. */
+    notReady: needsDecision || needsGuess,
+    /** Start was pressed without a decision: ring the decision. */
+    nudgedPlan: needsDecision && planNudged,
+    /** Start was pressed without a guess: ring the guess options. */
     nudged: nudge === guessText.needGuess,
     start,
     decided,

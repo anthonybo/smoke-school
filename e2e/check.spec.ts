@@ -149,7 +149,7 @@ test("after leaving the last step by a link, other pages print normally", async 
   await expect(page).toHaveTitle(/Ribs/);
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("heading", { level: 1, name: /ribs/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pick a wrap above" })).toBeVisible();
 });
 
 test("printing shows only the card", async ({ page }) => {

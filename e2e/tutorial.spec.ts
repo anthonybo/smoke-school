@@ -81,11 +81,31 @@ test("browser Back returns to the previous step and keeps progress", async ({ pa
   await expect(page.getByRole("link", { name: "Ribs (done)" })).toBeVisible();
 });
 
-test("asks for a decision instead of cooking without one", async ({ page }) => {
+test("says what is missing instead of offering a Start that does nothing", async ({ page }) => {
+  // Ribs: no wrap picked yet, so there is no "Start the cook" to press.
   await gotoReady(page, "/learn/ribs");
-  await page.getByRole("button", { name: /start the cook/i }).focus();
+  await expect(page.getByRole("button", { name: /start the cook/i })).toHaveCount(0);
+  const waiting = page.getByRole("button", { name: "Pick a wrap above" });
+  await waiting.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Pick a wrap first");
+  // Pressing it takes focus to the first wrap, and picking one brings the real button.
+  await expect(page.getByRole("radio", { name: /^Foil/ })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+
+  // Tri-tip: the same, for the pull temperature.
+  await gotoReady(page, "/learn/tri-tip");
+  await expect(page.getByRole("button", { name: /start the cook/i })).toHaveCount(0);
+  await page.getByRole("button", { name: "Pick a temperature above" }).click();
+  await expect(page.getByRole("status")).toContainText("Pick a pull temperature first");
+  await choose(page, "112°F");
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
+
+  // Wings has a plan picked from the start, so Start is ready.
+  await gotoReady(page, "/learn/wings");
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
 });
 
 // Each step is its own static route, so an unknown one is a plain 404 (the old learn/[step] route

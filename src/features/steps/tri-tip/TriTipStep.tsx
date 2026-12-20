@@ -37,6 +37,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
   const { planRef, guessRef, ...cook } = usePredictedCook<{ value: TriTipGuessId; riseF: number }>({
     stepId,
     cook: pullF === null ? null : forecast,
+    needDecisionLabel: triTipText.pickPull,
     needDecision: triTipText.needPull,
     question: triTipGuess.question,
     evaluate: (r) => evaluateTriTip(cut, r),
@@ -65,7 +66,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
     <CookStage
       status={status}
       startLabel={cook.startLabel}
-      notReady={cook.needsGuess}
+      notReady={cook.notReady}
       onStart={cook.start}
       grill={
         <PelletGrill
@@ -95,7 +96,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
             nudged={cook.nudged}
           />
         ) : (
-          <div ref={planRef} className="min-w-0">
+          <div ref={planRef} className={`min-w-0 ${cook.nudgedPlan ? "outline-ink outline-4 outline-offset-4 outline-dashed" : ""}`}>
             <PictureChoice<PullOption>
               legend={triTipText.pullLegend}
               size="compact"

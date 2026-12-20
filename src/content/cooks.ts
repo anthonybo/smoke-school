@@ -55,6 +55,8 @@ export const ribsText = {
   stallBandShort: "STALL",
   intro: "Ribs stall around 150–170°F. A wrap changes how long.",
   needWrap: "Pick a wrap first: foil, paper or none.",
+  /** The Start button until a wrap is picked. */
+  pickWrap: "Pick a wrap above",
   chartIdle: "Dashed line: the plan. The solid curve draws as the ribs cook.",
   chartRepeat: "Dotted line: your last cook. The solid curve draws as the ribs cook.",
   doneMark: "Check bend ~200°F",
@@ -79,6 +81,8 @@ export const triTipText = {
   tail: (finalF: number) => ["Sear + rest", formatTemp(finalF)],
   intro: "Goal: medium-rare, 130–135°F after the sear.",
   needPull: "Pick a pull temperature first.",
+  /** The Start button until a pull temperature is picked. */
+  pickPull: "Pick a temperature above",
   sear: "After the pull: tent it while the grill heats to 450–500°F, then sear 1–2 min a side.",
   chartDone: "The dotted tail after the pull is the sear and rest: carryover.",
   grillLabel: "Pellet grill with the lid open, a tri-tip on the grate, and Pip the thermometer on the hopper with his probes in the thickest part",
