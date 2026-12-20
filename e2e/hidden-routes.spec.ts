@@ -49,7 +49,7 @@ test("the quiz's Start over also removes the home page's Continue offer", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await gotoReady(page, "/");
   await page.evaluate((k) => {
-    localStorage.setItem(k, JSON.stringify({ version: 1, lastStep: "check", completed: ["basics"], updatedAt: "" }));
+    localStorage.setItem(k, JSON.stringify({ version: 2, notes: {}, lastStep: "check", completed: ["basics"], updatedAt: "" }));
   }, SAVED);
   await gotoReady(page, "/");
   await page.getByRole("link", { name: "Continue at Check" }).click();

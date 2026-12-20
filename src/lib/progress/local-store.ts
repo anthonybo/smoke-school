@@ -1,6 +1,6 @@
 import { isStepId } from "@/content/steps";
 import type { ProgressStore } from "./store";
-import { PROGRESS_VERSION, type Progress } from "./types";
+import { PROGRESS_VERSION, cleanNotes, type Progress } from "./types";
 
 export const STORAGE_KEY = "smoke-school:progress";
 
@@ -24,7 +24,7 @@ export class LocalProgressStore implements ProgressStore {
       const raw = this.storage?.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
-      if (isProgress(parsed)) return parsed;
+      if (isProgress(parsed)) return { ...parsed, notes: cleanNotes(parsed.notes) };
       this.storage?.removeItem(STORAGE_KEY);
       return null;
     } catch {

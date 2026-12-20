@@ -5,6 +5,7 @@ const sample: Progress = {
   version: PROGRESS_VERSION,
   lastStep: "ribs",
   completed: ["basics", "wings"],
+  notes: { opening: "hour-plus", wings: ["low"], ribs: { pitF: 250, wrap: "foil" }, triTip: 112 },
   updatedAt: "2026-12-18T00:00:00.000Z",
 };
 
@@ -22,6 +23,14 @@ describe("LocalProgressStore", () => {
     const store = new LocalProgressStore(localStorage);
     expect(await store.load()).toBeNull();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("drops malformed notes but keeps the progress", async () => {
+    const bad = { opening: "never", wings: ["low", "boiled"], ribs: { pitF: "hot", wrap: "foil" }, triTip: "112" };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...sample, notes: bad }));
+    const loaded = await new LocalProgressStore(localStorage).load();
+    expect(loaded?.completed).toEqual(sample.completed);
+    expect(loaded?.notes).toEqual({ wings: ["low"] });
   });
 
   it("discards unknown step ids and corrupt JSON", async () => {

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 test("home Start over keeps focus on the page: it moves to Start the lesson", async ({ page }) => {
   await gotoReady(page, "/");
   await page.evaluate(() =>
-    localStorage.setItem("smoke-school:progress", JSON.stringify({ version: 1, lastStep: "ribs", completed: [], updatedAt: "" })),
+    localStorage.setItem("smoke-school:progress", JSON.stringify({ version: 2, notes: {}, lastStep: "ribs", completed: [], updatedAt: "" })),
   );
   await gotoReady(page, "/");
   await page.getByRole("button", { name: "Start over" }).focus();
@@ -31,7 +31,7 @@ test("a fresh page load on a step leaves focus at the top of the document", asyn
 test("a finished step's torn tab shows its focus ring (the tear used to clip it away)", async ({ page }) => {
   await gotoReady(page, "/");
   await page.evaluate(() =>
-    localStorage.setItem("smoke-school:progress", JSON.stringify({ version: 1, lastStep: "wings", completed: ["basics"], updatedAt: "" })),
+    localStorage.setItem("smoke-school:progress", JSON.stringify({ version: 2, notes: {}, lastStep: "wings", completed: ["basics"], updatedAt: "" })),
   );
   await gotoReady(page, "/learn/wings");
   const done = page.getByRole("link", { name: "Basics (done)" });

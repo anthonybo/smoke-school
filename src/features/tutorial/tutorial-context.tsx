@@ -13,12 +13,16 @@ import {
 import { useRouter } from "next/navigation";
 import { STEP_IDS, type StepId } from "@/content/steps";
 import { clearCount, getProgressStore } from "@/lib/progress/store";
-import { PROGRESS_VERSION } from "@/lib/progress/types";
+import { PROGRESS_VERSION, type Notes } from "@/lib/progress/types";
 import { initialTutorialState, tutorialReducer } from "./tutorial-reducer";
 
 interface TutorialContextValue {
   completed: StepId[];
   complete: (step: StepId) => void;
+  /** What the learner guessed and chose so far; later steps come back to it. */
+  notes: Notes;
+  /** Records a guess or a cook choice (merged into notes and saved). */
+  note: (patch: Partial<Notes>) => void;
   reset: () => void;
   /** Says a line through the one always-mounted status region (WCAG 4.1.3). */
   announce: (text: string) => void;
@@ -65,14 +69,14 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
     void getProgressStore()
       .load()
       .then((p) => {
-        if (live) dispatch({ type: "loaded", completed: p?.completed ?? [] });
+        if (live) dispatch({ type: "loaded", completed: p?.completed ?? [], notes: p?.notes ?? {} });
       });
     return () => {
       live = false;
     };
   }, []);
 
-  const persist = useCallback((completed: StepId[]) => {
+  const persist = useCallback((completed: StepId[], notes: Notes) => {
     if (seenClears.current !== clearCount()) {
       // Progress was cleared on the home page while this (hidden, still mounted) lesson kept its old
       // state. Start fresh instead of saving the old progress back; the reset then saves itself.
@@ -85,12 +89,13 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
       version: PROGRESS_VERSION,
       lastStep: lastStep.current,
       completed,
+      notes,
       updatedAt: new Date().toISOString(),
     });
   }, []);
 
   useEffect(() => {
-    if (state.loaded) persist(state.completed);
+    if (state.loaded) persist(state.completed, state.notes);
   }, [state, persist]);
 
   const announce = useCallback((text: string) => {
@@ -103,6 +108,8 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
     () => ({
       completed: state.completed,
       complete: (step) => dispatch({ type: "complete", step }),
+      notes: state.notes,
+      note: (patch) => dispatch({ type: "note", patch }),
       reset: () => {
         // The persist effect then saves the cleared state with lastStep "basics", so nothing offers
         // "Continue at …" afterwards (it used to save the old step straight back).
@@ -115,7 +122,7 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
       setGuideHidden,
       visit: (step) => {
         lastStep.current = step;
-        if (state.loaded) persist(state.completed);
+        if (state.loaded) persist(state.completed, state.notes);
       },
       arrivedAt: (step) => {
         const previous = lastSeen.current;
