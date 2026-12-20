@@ -1,0 +1,157 @@
+import { test, expect, type Page } from "@playwright/test";
+import { gotoReady } from "./helpers";
+
+// Keyboard only: controls are reached with focus() and operated with Space/Enter, never clicked.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+async function next(page: Page, to: string) {
+  await page.getByRole("link", { name: new RegExp(`^Next: ${to}`) }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle(new RegExp(`: ${to} · Smoke School`));
+}
+
+async function choose(page: Page, label: string) {
+  // Names start with the visible caption (WCAG 2.5.3); some tiles add a hint after it.
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page.getByRole("radio", { name: new RegExp(`^${escaped}`) }).focus();
+  await page.keyboard.press("Space");
+}
+
+async function startCook(page: Page) {
+  await page.getByRole("button", { name: /start the cook/i }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Cook finished");
+}
+
+test("walks all six steps by keyboard and gets feedback on each interaction", async ({ page }) => {
+  await gotoReady(page, "/learn/basics");
+  await expect(page).toHaveTitle(/Step 1 of 6: Basics/);
+  for (const term of ["Pit temperature", "Internal temperature", "The stall", "Carryover"]) {
+    await page.getByRole("button", { name: new RegExp(term) }).focus();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByText("4 of 4 read")).toBeVisible();
+
+  await next(page, "Wings");
+  await choose(page, "Low, then hot");
+  await startCook(page);
+  await expect(page.getByRole("heading", { name: "Crisp skin" })).toBeVisible();
+
+  await next(page, "Ribs");
+  await choose(page, "Foil");
+  await startCook(page);
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
+
+  await next(page, "Tri-tip");
+  await choose(page, "112°F");
+  await startCook(page);
+  await expect(page.getByRole("heading", { name: "Medium-rare" })).toBeVisible();
+
+  await next(page, "Slice");
+  await choose(page, "Line B");
+  await choose(page, "Across the grain");
+  await page.getByRole("button", { name: /check my cut/i }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Split where the grain turns");
+
+  await next(page, "Check");
+  await choose(page, "The stall: the meat is sweating and cooling itself");
+  await choose(page, "112°F");
+  await choose(page, "165°F");
+  await expect(page.getByRole("heading", { name: /cook to temperature, not time/i })).toBeVisible();
+
+  // Every finished step keeps its mark on the tabs.
+  for (const step of ["Basics", "Wings", "Ribs", "Tri-tip", "Slice"]) {
+    await expect(page.getByRole("link", { name: `${step} (done)` })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: /^6 of 6 Check$/ })).toHaveAttribute("aria-current", "step");
+});
+
+test("browser Back returns to the previous step and keeps progress", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "No wrap");
+  await startCook(page);
+  await next(page, "Tri-tip");
+  await page.goBack();
+  await expect(page).toHaveTitle(/Step 3 of 6: Ribs/);
+  await expect(page.getByRole("link", { name: /^3 of 6 Ribs$/ })).toHaveAttribute("aria-current", "step");
+  await page.goForward();
+  await expect(page.getByRole("link", { name: "Ribs (done)" })).toBeVisible();
+});
+
+test("asks for a decision instead of cooking without one", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await page.getByRole("button", { name: /start the cook/i }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Pick a wrap first");
+});
+
+// Each step is its own static route, so an unknown one is a plain 404 (the old learn/[step] route
+// streamed a 200 with a noindex tag). The noindex tag is still there.
+test("an unknown step shows the not-found page, marked noindex", async ({ page }) => {
+  const res = await gotoReady(page, "/learn/brisket");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Not on the menu" })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+  await expect(page).toHaveTitle(/^Page not found/);
+});
+
+test("Tab moves through the step row in visual order: Back, the six tabs, Next", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await page.getByRole("link", { name: /^Back to Wings/ }).focus();
+  const names: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press("Tab");
+    names.push(await page.evaluate(() => document.activeElement?.textContent?.replace(/\s+/g, " ").trim() ?? ""));
+  }
+  ["Basics", "Wings", "Ribs", "Tri-tip", "Slice", "Check"].forEach((step, i) => expect(names[i]).toContain(step));
+  expect(names[6]).toMatch(/Tri-tip/);
+  await expect(page.getByRole("link", { name: /^Next: Tri-tip/ })).toBeFocused();
+});
+
+test("an animated cook keeps keyboard focus on the Start button and announces the result", async ({ page }) => {
+  // The default path: real playback, not the reduced-motion jump the other tests use.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  const start = page.getByRole("button", { name: /start the cook/i });
+  await start.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /cooking/i })).toHaveAttribute("aria-disabled", "true");
+  // Regression: a native `disabled` here dropped focus to <body> for the whole cook.
+  await expect(page.getByRole("button", { name: /cooking/i })).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("Cook finished", { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: /cook it again/i })).toBeFocused();
+});
+
+test("Start over clears progress: nothing to resume, steps start fresh", async ({ page }) => {
+  await gotoReady(page, "/learn/check");
+  await choose(page, "The stall: the meat is sweating and cooling itself");
+  await choose(page, "112°F");
+  await choose(page, "165°F");
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page).toHaveURL(/\/learn\/basics$/);
+  await gotoReady(page, "/");
+  await expect(page.getByRole("link", { name: /Continue at/ })).toHaveCount(0);
+});
+
+test("there is exactly one skip-link target after moving between steps", async ({ page }) => {
+  await gotoReady(page, "/learn/basics");
+  await next(page, "Wings");
+  await next(page, "Ribs");
+  // Next keeps earlier steps mounted but hidden; the skip link must not have duplicates to land on.
+  expect(await page.locator("#main").count()).toBe(1);
+});
+
+test("changing the decision after a cook clears the old result (it would give the wrong why)", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await startCook(page);
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
+  await choose(page, "No wrap");
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
+});
