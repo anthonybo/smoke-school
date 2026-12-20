@@ -35,7 +35,6 @@
 - [Project layout](#project-layout)
 - [Tradeoffs](#tradeoffs)
 - [Good to know](#good-to-know)
-- [Tools and AI use](#tools-and-ai-use)
 
 ## Why
 
@@ -289,19 +288,3 @@ docs/             brief, plan, architecture, sourced research, screenshots
 **With more time:** a screen-reader pass and fixes from it; testing the lesson on real beginners, which
 is the only way to know whether it teaches; a bend test the learner performs on the ribs; a sear you can
 watch on the tri-tip.
-
-## Tools and AI use
-
-- Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4 (from Marker's
-  starter), Vitest + Testing Library, Playwright + @axe-core/playwright. Animation is plain CSS. The
-  illustrations are hand-authored SVG; there are no generated images.
-- **AI:** built with Claude Code (Anthropic's coding agent). It did the research in `docs/research/`
-  (with sources; unverified figures are tagged), the plan and architecture docs, the visual direction
-  rounds, and wrote the code and tests, with me directing scope, reviewing and deciding.
-- The design-direction mocks were made with the Impeccable design plugin for Claude Code.
-- Independent reviews (two rounds: code, logic, accessibility, visual, completeness) and the second
-  round of teaching features (guesses, the final step, Basics) were run as parallel Claude Code
-  subagents, each confined to its own files, then integrated and checked against the full test suite on
-  a production build. That round then got its own two independent reviews (code and architecture;
-  logic and lesson facts), which found a quiz answer the model contradicted, the opening question's
-  wording, and a print rule that leaked between pages; all were fixed.
