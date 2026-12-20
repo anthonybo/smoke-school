@@ -76,7 +76,6 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
           pipF={done ? result.finalCoreF : (sample?.coreF ?? cut.startTempF)}
           pipFace={!guideHidden}
           pipMood={done ? (feedback?.tone === "good" ? "happy" : "worried") : "neutral"}
-          pipCheer={done && feedback?.tone === "good" ? 1 : 0}
           smoking={status === "running"}
         />
       }

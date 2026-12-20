@@ -246,3 +246,58 @@ test("no axe violations in the guess stage, or on a result that leads with the g
   await expect(guessGroup(page, /After the sear and rest/)).toBeVisible();
   await scan();
 });
+
+// When a cook ends the page scrolls down to the result, which takes the grill (and the Pip on it) off
+// screen. So Pip is in the result card too, and that is where he cheers.
+test("Pip is on screen in the result card: cheering for a good cook, not for a poor one", async ({ page }) => {
+  await gotoReady(page, "/learn/wings");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /Which plan gives crisp skin/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Rubbery skin" })).toBeVisible();
+  const pip = resultCard(page).getByTestId("pip-avatar");
+  await expect(pip).toBeInViewport();
+  await expect(pip).toHaveAttribute("data-cheer", "0");
+
+  await choose(page, "Low, then hot");
+  await press(page, /start the cook/i);
+  await expect(page.getByRole("heading", { name: "Crisp skin" })).toBeVisible();
+  await expect(pip).toBeInViewport();
+  await expect(pip).toHaveAttribute("data-cheer", "1");
+
+  // Hiding the guide hides him here as well.
+  await page.getByRole("button", { name: "Hide guide" }).click();
+  await expect(resultCard(page).getByTestId("pip-avatar")).toHaveCount(0);
+});
+
+// With motion on, the page scrolls smoothly to the result. The cheer must wait for that to finish:
+// started with the scroll, most of it played while the card was still sliding into view.
+test("Pip's cheer starts only after the page has stopped scrolling to the result", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await gotoReady(page, "/learn/tri-tip");
+  await choose(page, "112°F");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /After the sear and rest/).getByRole("radio").last().focus();
+  await page.keyboard.press("Space");
+  // Note where the page is scrolled to at the instant the cheer starts.
+  await page.evaluate(() => {
+    const w = window as unknown as { cheerScrollY?: number };
+    new MutationObserver(() => {
+      if (w.cheerScrollY === undefined && document.querySelector('[data-testid="pip-avatar"][data-cheer="1"]')) w.cheerScrollY = window.scrollY;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-cheer"] });
+  });
+  await press(page, "Cook it");
+
+  const pip = resultCard(page).getByTestId("pip-avatar");
+  await expect(pip).toHaveAttribute("data-cheer", "1", { timeout: 15_000 });
+  await expect(pip).toBeInViewport({ ratio: 1 });
+  // Let any scrolling finish, then compare: the page must already have been at rest when he started.
+  await page.waitForTimeout(900);
+  const { atCheer, atRest } = await page.evaluate(() => ({
+    atCheer: (window as unknown as { cheerScrollY?: number }).cheerScrollY,
+    atRest: window.scrollY,
+  }));
+  expect(atRest).toBeGreaterThan(0);
+  expect(Math.abs((atCheer ?? -1) - atRest)).toBeLessThanOrEqual(1);
+});
