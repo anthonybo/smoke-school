@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+/* Cookout Flyer tokens. Contrast (WCAG 1.4.3 / 1.4.11), measured:
+   ink on flyer 7.8:1 · ink on paper 16.6:1 · ink on lcd 7.0:1 · flyer on ink 7.8:1.
+   Never flyer-orange text on paper (2.1:1) and never lcd green against orange (1.1:1). */
+/* Wide but short windows (1280×800 laptops): the cook step trims its grill so the step row stays on screen. */
+@custom-variant short-xl (@media (min-width: 80rem) and (max-height: 53.75rem));
+
+@theme {
+  --color-flyer: #ff8a3d;
+  --color-ink: #151515;
+  --color-paper: #f4f4f0;
+  --color-lcd: #2fb673;
+  --color-cork: #b5814c;
+  --color-cork-dark: #8a5a2b;
+
+  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-franklin), system-ui, sans-serif;
+
+  --ease-paper: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-cork);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.4;
+    /* Cork board: decorative speckle, never under text (text sits on paper or flyer). */
+    background-color: var(--color-cork);
+    background-image:
+      radial-gradient(circle at 20% 30%, var(--color-cork-dark) 1.2px, transparent 1.6px),
+      radial-gradient(circle at 70% 60%, #d3a36c 1.4px, transparent 1.8px),
+      radial-gradient(circle at 40% 80%, #7a4c22 1px, transparent 1.4px);
+    background-size:
+      7px 7px,
+      11px 11px,
+      5px 5px;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-flyer);
+  }
+  /* Focus: ink ring with a paper halo, visible on orange, paper and ink (WCAG 2.4.7, 1.4.11). */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px var(--color-paper);
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* The flyer sheet: copy-paper orange with photocopy toner speckle and a faint registration grid. */
+  .flyer {
+    background-color: var(--color-flyer);
+    background-image:
+      radial-gradient(rgb(21 21 21 / 0.07) 0.8px, transparent 1.1px),
+      radial-gradient(rgb(21 21 21 / 0.05) 0.7px, transparent 1px),
+      linear-gradient(rgb(21 21 21 / 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(21 21 21 / 0.09) 1px, transparent 1px);
+    background-size:
+      4px 4px,
+      9px 9px,
+      48px 48px,
+      48px 48px;
+    background-position:
+      0 0,
+      3px 5px,
+      -1px -1px,
+      -1px -1px;
+  }
+  .paper {
+    background: var(--color-paper);
+    border: 3px solid var(--color-ink);
+  }
+  .toner-shadow {
+    box-shadow: 6px 6px 0 var(--color-ink);
+  }
+  .pin {
+    position: absolute;
+    top: 10px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow:
+      inset -4px -4px 0 #000,
+      inset 4px 4px 0 #444,
+      3px 5px 4px rgb(0 0 0 / 0.35);
+  }
+  .pin::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 4px;
+    width: 6px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-paper);
+  }
+  /* Torn edge for completed tabs: a permanent mark of a done step. */
+  .torn {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 70%,
+      94% 100%,
+      86% 62%,
+      78% 96%,
+      69% 66%,
+      60% 100%,
+      51% 64%,
+      42% 95%,
+      33% 60%,
+      24% 98%,
+      15% 66%,
+      7% 92%,
+      0 70%
+    );
+  }
+}
+
+@layer utilities {
+  .sr-only-focusable:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* One-shot and cook-only motion. Each explains something: where to look, or that the grill is going. */
+@keyframes callout {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+svg [class*="animate-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Rising smoke: each curl leaves the chimney, sways, spreads and fades, then starts again.
+   Runs only when the user hasn't asked for reduced motion; otherwise curls stay at rest positions. */
+@media (prefers-reduced-motion: no-preference) {
+  .smoke-wisp {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation-name: smoke-rise;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+  }
+  html[data-motion="paused"] .smoke-wisp {
+    animation-play-state: paused;
+  }
+}
+@keyframes smoke-rise {
+  0% {
+    transform: translate(0, 0) scale(0.5, 0.55);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--peak, 0.7);
+  }
+  45% {
+    transform: translate(var(--sway, 18px), -95px) scale(1, 1);
+  }
+  75% {
+    opacity: calc(var(--peak, 0.7) * 0.45);
+  }
+  100% {
+    transform: translate(calc(var(--sway, 18px) * -0.7), -215px) scale(2, 1.5);
+    opacity: 0;
+  }
+}
+/* Pip: a small hop when his mood changes. */
+@keyframes pip-hop {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-9px);
+  }
+  65% {
+    transform: translateY(1px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* Pip: two blinks shortly after he appears. */
+@keyframes pip-blink {
+  0%,
+  22%,
+  30%,
+  78%,
+  86%,
+  100% {
+    transform: scaleY(1);
+  }
+  26%,
+  82% {
+    transform: scaleY(0.1);
+  }
+}
+/* Meat (and then the probes) going onto the grate when a cook starts. */
+@keyframes meat-on {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Home wordmark: SMOKE, then SCHOOL on a paper strip pinned at an angle (the grill's chimney carries the
+   smoke). Ink on orange and ink on paper only. */
+@layer components {
+  .wordmark {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: clamp(3.5rem, 11vw, 8rem);
+    line-height: 0.9;
+  }
+  .wordmark-strip {
+    display: block;
+    margin-top: 0.12em;
+    margin-left: 0.18em;
+    padding: 0.06em 0.18em 0.02em;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    transform: rotate(-2.5deg);
+    box-shadow: 6px 6px 0 var(--color-ink);
+  }
+}
+
