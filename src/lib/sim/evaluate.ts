@@ -22,7 +22,9 @@ export function isCrisp(hotMinutes: number): boolean {
   return hotMinutes >= WING_HOT_MINUTES;
 }
 
-export function evaluateWings(cut: CutProfile, result: CookResult): Feedback {
+/** `cookedBoth`: the other heat plan has been cooked too, so "try the other one" no longer applies. */
+export function evaluateWings(cut: CutProfile, result: CookResult, cookedBoth = false): Feedback {
+  const seenBoth = "You have cooked both plans. Same temperature inside, different skin. Ribs are next.";
   const crisp = isCrisp(result.hotMinutes);
   const time = formatDuration(result.totalMinutes);
   // Wings barely carry over; quote the pull temperature so the words match Pip's LCD.
@@ -34,7 +36,7 @@ export function evaluateWings(cut: CutProfile, result: CookResult): Feedback {
       pip: `${final} and the skin snaps. Smoke low, finish hot.`,
       what: `Done in ${time} at ${final} inside, with bite-through skin.`,
       why: "The low start took on smoke while the meat was raw. The hot finish rendered the fat under the skin.",
-      next: "Try the low-only cook to see the difference at the same temperature.",
+      next: cookedBoth ? seenBoth : "Try the low-only cook to see the difference at the same temperature.",
     };
   }
   return {
@@ -43,7 +45,7 @@ export function evaluateWings(cut: CutProfile, result: CookResult): Feedback {
     pip: `Safe at ${final}, but that skin is rubbery.`,
     what: `Done in ${time} at ${final} inside, but the skin stayed soft and chewy.`,
     why: `At low heat the meat passes ${formatTemp(cut.targets.safeF)} before the fat under the skin renders.`,
-    next: "Run it again and finish hot: raise the grill to 425°F after 30 minutes.",
+    next: cookedBoth ? seenBoth : "Run it again and finish hot: raise the grill to 425°F after 30 minutes.",
   };
 }
 

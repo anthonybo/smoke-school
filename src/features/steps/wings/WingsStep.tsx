@@ -34,7 +34,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
     cook: forecast,
     needDecision: "",
     question: wingsGuess.legend,
-    evaluate: (r) => evaluateWings(cut, r),
+    evaluate: (r) => evaluateWings(cut, r, new Set([...(notes.wings ?? []), plan]).size > 1),
     // Resolved by what they cook: one plan shows one skin; with both cooked the comparison is plain.
     outcome: (g, r) =>
       wingsGuess.outcome(

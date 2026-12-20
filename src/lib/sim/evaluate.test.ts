@@ -53,3 +53,12 @@ describe("tri-tip grading has no gaps", () => {
     }
   });
 });
+
+describe("wings, once both plans are cooked", () => {
+  it("stops telling the learner to try the other plan", () => {
+    const run = simulateCook(CUTS.wings, wingsPlan("low"));
+    expect(evaluateWings(CUTS.wings, run).next).toMatch(/finish hot/);
+    expect(evaluateWings(CUTS.wings, run, true).next).toMatch(/cooked both/);
+    expect(evaluateWings(CUTS.wings, simulateCook(CUTS.wings, wingsPlan("low-then-hot")), true).next).not.toMatch(/Try the low-only/);
+  });
+});
