@@ -1,9 +1,8 @@
 <h1 align="center">Smoke School</h1>
 
 <p align="center">
-  <strong>The recipe said five hours. The ribs didn't read it.</strong><br>
-  A ten-minute interactive lesson on pellet-grill smoking, built around one idea:<br>
-  <em>cook to temperature, not time.</em>
+  <strong>Cook to temperature, not time.</strong><br>
+  A ten-minute interactive lesson on pellet-grill smoking: wings, ribs and tri-tip.
 </p>
 
 <p align="center">
