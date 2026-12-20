@@ -41,6 +41,9 @@ test("answering shows that option's explanation, and changing the answer changes
   await expect(ribs.getByTestId("explain")).toContainText("What would happen");
   await expect(ribs.getByTestId("explain")).toContainText("The recipe's time is an estimate");
   await expect(page.getByRole("status")).toContainText("The recipe's time is an estimate");
+  // Pip is in the card, beside the explanation, so he is on screen for every question. No cheer for this one.
+  await expect(ribs.getByTestId("pip-avatar")).toBeInViewport();
+  await expect(ribs.getByTestId("pip-avatar")).toHaveAttribute("data-cheer", "0");
 
   await ribs.getByRole("radio", { name: /^Keep cooking and check again/ }).check();
   await expect(ribs.getByTestId("explain")).toHaveCount(1);
@@ -48,6 +51,15 @@ test("answering shows that option's explanation, and changing the answer changes
   await expect(ribs.getByTestId("explain")).toContainText("The clock was only an estimate");
   await expect(ribs.getByTestId("explain")).not.toContainText("The recipe's time is an estimate");
   await expect(page.getByRole("status")).toContainText("The clock was only an estimate");
+  // The method's choice: he cheers, right there.
+  await expect(ribs.getByTestId("pip-avatar")).toBeInViewport();
+  await expect(ribs.getByTestId("pip-avatar")).toHaveAttribute("data-cheer", "1");
+
+  // And for the last question as well as the first.
+  const wings = page.getByRole("group", { name: /^Question 4, Wings/ });
+  await wings.getByRole("radio", { name: /^Raise the grill/ }).check();
+  await expect(wings.getByTestId("pip-avatar")).toBeInViewport();
+  await expect(wings.getByTestId("pip-avatar")).toHaveAttribute("data-cheer", "1");
 });
 
 test("one question is about a cut the lesson never cooked", async ({ page }) => {

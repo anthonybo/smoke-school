@@ -1,8 +1,10 @@
 "use client";
 
 import { useId } from "react";
+import { PipAvatar } from "@/components/illustrations/Pip";
 import { TickIcon } from "@/components/ui/Icons";
 import { quizText, type QuizQuestion } from "@/content/quiz";
+import { useTutorial } from "@/features/tutorial/tutorial-context";
 
 interface Props {
   index: number;
@@ -17,6 +19,7 @@ interface Props {
  */
 export function Question({ index, q, value, onAnswer }: Props) {
   const name = useId();
+  const { guideHidden } = useTutorial();
   return (
     <fieldset className="paper h-full min-w-0 p-4 sm:p-5">
       <legend className="sr-only">
@@ -40,13 +43,18 @@ export function Question({ index, q, value, onAnswer }: Props) {
                 {o.label}
               </label>
               {checked ? (
-                <p data-testid="explain" className="border-ink ml-3 border-l-4 py-2 pl-4 leading-snug">
-                  <span className="font-display mr-2 inline-flex items-center gap-1.5 text-lg tracking-wide uppercase">
-                    {best ? <TickIcon className="size-4" /> : null}
-                    {best ? quizText.tag.best : quizText.tag.other}
-                  </span>
-                  {o.explain}
-                </p>
+                // Pip stands beside the explanation, in the card the learner is looking at (his bubble is
+                // further down the page), and cheers when the choice is the method's.
+                <div className="border-ink ml-3 flex items-start gap-3 border-l-4 py-2 pl-4">
+                  <p data-testid="explain" className="min-w-0 flex-1 leading-snug">
+                    <span className="font-display mr-2 inline-flex items-center gap-1.5 text-lg tracking-wide uppercase">
+                      {best ? <TickIcon className="size-4" /> : null}
+                      {best ? quizText.tag.best : quizText.tag.other}
+                    </span>
+                    {o.explain}
+                  </p>
+                  {guideHidden ? null : <PipAvatar mood={best ? "happy" : "neutral"} cheer={best ? 1 : 0} className="-my-1 -mr-2 h-12 w-auto shrink-0 sm:mr-0 sm:h-16" />}
+                </div>
               ) : null}
             </div>
           );
