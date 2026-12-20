@@ -24,6 +24,8 @@ export const LOW_AND_SLOW_F = [225, 275] as const;
  * says there what was changed between them (grill temperature and wrap).
  */
 export const openingQuestion = "The recipe says: smoke for 5 hours. How far off can that be?";
+/** The recipe time the question names, in minutes. The last step measures each cook against it. */
+export const RECIPE_MINUTES = 5 * 60;
 
 export const basicsText = {
   guessHeading: "First, a guess",

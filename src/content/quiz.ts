@@ -18,7 +18,7 @@ import {
 import { RIBS_LESSON, triTipAfterWait, triTipCarryoverF } from "@/lib/sim/review";
 import type { CutId, WrapKind } from "@/lib/sim/types";
 import type { OpeningGuess } from "@/lib/progress/types";
-import { openingQuestion } from "./basics";
+import { RECIPE_MINUTES, openingQuestion } from "./basics";
 
 export interface QuizOption {
   id: string;
@@ -168,15 +168,24 @@ export const quizText = {
   guess: {
     title: "Back to the opening question",
     question: openingQuestion,
-    guessed: (guess: OpeningGuess) => `You guessed ${GUESS_WORDS[guess]}.`,
-    answerLabel: "Fastest to slowest, in this simulator",
-    apart: (minutes: number) => `${formatDuration(minutes)} apart`,
-    answer: (answer: OpeningGuess) => `So: ${GUESS_WORDS[answer]}.`,
-    same: `Take ribs: the same rack, done at ${formatTemp(RIBS_DONE_F)} every time. Only the grill temperature and the wrap changed.`,
+    guessed: (guess: OpeningGuess) => `You guessed: ${GUESS_WORDS[guess]}.`,
+    answerLabel: "The answer",
+    /** The furthest any of the cooks finished from the recipe's time. */
+    off: (minutes: number) => `Up to ${formatDuration(minutes)} off`,
+    answer: (answer: OpeningGuess) => `That is ${GUESS_WORDS[answer]}.`,
+    intro: `Here are rib cooks from this lesson. Same rack, done at ${formatTemp(RIBS_DONE_F)} each time. Only the grill temperature and the wrap changed.`,
+    recipe: `Recipe: ${formatDuration(RECIPE_MINUTES)}`,
     fastest: "Fastest",
     slowest: "Slowest",
     yours: "Your cook",
-    lesson: "A recipe's time is one point in that range. The probe tells you where your cook is.",
+    doneAt: (minutes: number) => `Done at ${formatDuration(minutes)}`,
+    /** How far a cook finished from the recipe's time. */
+    versus: (minutes: number) => {
+      const off = Math.round(minutes - RECIPE_MINUTES);
+      if (off === 0) return "Right on the recipe's time";
+      return `${formatDuration(Math.abs(off))} ${off < 0 ? "before" : "after"} the recipe said`;
+    },
+    lesson: "The clock can be off by hours. The probe is how you know when your cook is done.",
   },
 
   cooks: {

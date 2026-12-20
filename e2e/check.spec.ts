@@ -97,8 +97,11 @@ test("the opening guess is restated with the simulator's spread when it was save
   await seed(page, { opening: "half-hour", ribs: { pitF: 250, wrap: "paper" } });
   await gotoReady(page, "/learn/check");
   await answerAll(page);
-  await expect(page.getByTestId("guessed")).toHaveText("You guessed about half an hour.");
-  await expect(page.getByTestId("spread")).toHaveText(/^\d+ h( \d+ min)? apart$/);
+  await expect(page.getByTestId("guessed")).toHaveText("You guessed: about half an hour.");
+  await expect(page.getByTestId("off")).toHaveText(/^Up to \d+ h( \d+ min)? off$/);
+  // Each cook is measured against the recipe's 5 hours, in words.
+  await expect(page.getByTestId("finish-fastest")).toContainText(/\d h \d+ min before the recipe said/);
+  await expect(page.getByTestId("finish-slowest")).toContainText(/\d+ min after the recipe said/);
   await expect(page.getByTestId("finish-fastest")).toContainText("275°F, foil wrap");
   await expect(page.getByTestId("finish-slowest")).toContainText("225°F, no wrap");
   await expect(page.getByTestId("finish-own")).toContainText("Your cook: 250°F, butcher paper");
@@ -108,7 +111,7 @@ test("with no saved guess or ribs cook, the spread is shown without them", async
   await seed(page, {});
   await gotoReady(page, "/learn/check");
   await answerAll(page);
-  await expect(page.getByTestId("spread")).toBeVisible();
+  await expect(page.getByTestId("off")).toBeVisible();
   await expect(page.getByTestId("guessed")).toHaveCount(0);
   await expect(page.getByTestId("finish-own")).toHaveCount(0);
   await expect(page.getByTestId("finish-fastest")).toBeVisible();
