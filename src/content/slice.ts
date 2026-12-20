@@ -31,6 +31,10 @@ export const sliceText = {
 
   /** The tag in front of each answer's explanation. */
   tag: { right: "That's it", wrong: "Not yet" },
+  /** Shown once both answers are right, with the way on. */
+  done: "Step done",
+  doneLine: "Cut it in two where the grain turns, then slice each piece across its grain.",
+  onTo: (step: string) => `On to ${step}`,
   /** Drawn on the meat once it is sliced. */
   fibres: { across: "SHORT FIBRES", with: "LONG FIBRES" } satisfies Record<DirectionId, string>,
   label: (split: SplitId | null, cut: DirectionId | null) =>

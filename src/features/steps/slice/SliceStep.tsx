@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { ArrowIcon, TickIcon } from "@/components/ui/Icons";
 import { PictureChoice } from "@/components/ui/PictureChoice";
 import { RIGHT_DIRECTION, RIGHT_SPLIT, sliceText, type DirectionId, type SplitId } from "@/content/slice";
-import type { StepId } from "@/content/steps";
+import { STEPS, stepIndex, type StepId } from "@/content/steps";
 import { GuideBubble } from "@/features/simulator/GuideBubble";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
 import { TriTipGrain } from "./TriTipGrain";
@@ -14,7 +16,7 @@ const DIRECTION_IDS: DirectionId[] = ["across", "with"];
 /**
  * Two questions, each answered the moment an option is picked: where the grain turns, then which way
  * to slice. The drawing shows the cut and what it does to the fibres. A wrong pick explains itself and
- * stays open to another try; there is no separate button to press. The way on is the step row's Next.
+ * stays open to another try; there is no separate button to press. When both are right the step says so.
  */
 export function SliceStep({ stepId }: { stepId: StepId }) {
   const { complete, announce } = useTutorial();
@@ -22,6 +24,7 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
   const [dir, setDir] = useState<DirectionId | null>(null);
   const splitRight = split === RIGHT_SPLIT;
   const done = splitRight && dir === RIGHT_DIRECTION;
+  const next = STEPS[stepIndex(stepId) + 1];
 
   function pickSplit(value: SplitId) {
     setSplit(value);
@@ -32,8 +35,9 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
 
   function pickDir(value: DirectionId) {
     setDir(value);
-    announce(`${value === RIGHT_DIRECTION ? sliceText.tag.right : sliceText.tag.wrong}. ${sliceText.dir[value]}`);
-    if (value === RIGHT_DIRECTION) complete(stepId);
+    const right = value === RIGHT_DIRECTION;
+    announce(`${right ? sliceText.tag.right : sliceText.tag.wrong}. ${sliceText.dir[value]}${right ? ` ${sliceText.done}.` : ""}`);
+    if (right) complete(stepId);
   }
 
   return (
@@ -41,7 +45,7 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
       <div className="paper self-start p-3 sm:p-5">
         <TriTipGrain split={split} cut={splitRight ? dir : null} label={sliceText.label(split, splitRight ? dir : null)} />
       </div>
-      <div className="flex min-w-0 flex-col gap-5 short-xl:gap-3">
+      <div className="flex min-w-0 flex-col gap-5 lg:row-span-2 short-xl:gap-3">
         <GuideBubble text={done ? sliceText.pipDone : splitRight ? sliceText.pipSplit : sliceText.pip} />
         <div>
           <PictureChoice<SplitId>
@@ -66,6 +70,31 @@ export function SliceStep({ stepId }: { stepId: StepId }) {
           {splitRight && dir ? <Answer right={dir === RIGHT_DIRECTION} text={sliceText.dir[dir]} /> : null}
         </div>
       </div>
+      {/* Says plainly that the step is finished, with the way on. Last in the page, so on a phone it
+          follows the questions; from lg it sits under the drawing, where there is room. */}
+      {done ? (
+        <section aria-label={sliceText.done} className="paper toner-shadow flex flex-wrap items-center gap-x-5 gap-y-3 p-4 lg:col-start-1 lg:row-start-2 lg:self-start">
+          <p className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+            <span aria-hidden="true" className="bg-ink text-flyer grid size-10 shrink-0 place-items-center rounded-full">
+              <TickIcon className="size-6" />
+            </span>
+            <span>
+              <span className="font-display block text-2xl leading-none uppercase">{sliceText.done}</span>
+              <span className="font-bold">{sliceText.doneLine}</span>
+            </span>
+          </p>
+          {next ? (
+            <Link
+              href={`/learn/${next.id}`}
+              prefetch
+              className="bg-ink text-flyer font-display border-ink ml-auto flex min-h-12 items-center gap-2 border-4 px-4 py-2 text-xl uppercase"
+            >
+              {sliceText.onTo(next.short)}
+              <ArrowIcon dir="right" />
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -35,6 +35,7 @@ test("slicing with the grain explains why not; across the grain finishes the ste
 
   await pick(page, "With the grain");
   await expect(shown(page, /long, chewy fibres/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Step done" })).toHaveCount(0);
   await expect(page.getByRole("img", { name: /sliced along their grain/ })).toBeVisible();
   expect((await saved(page))?.completed ?? []).not.toContain("slice");
 
@@ -43,6 +44,11 @@ test("slicing with the grain explains why not; across the grain finishes the ste
   await expect(page.getByRole("img", { name: /sliced across their grain/ })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("That's it. Cutting over the lines");
   await expect.poll(() => saved(page)).toMatchObject({ completed: expect.arrayContaining(["slice"]) });
+  // The step says it is finished and offers the way on.
+  const doneBlock = page.getByRole("region", { name: "Step done" });
+  await expect(doneBlock).toContainText("Cut it in two where the grain turns");
+  await doneBlock.getByRole("link", { name: "On to Check" }).click();
+  await expect(page).toHaveTitle(/Step 6 of 6: Check/);
 });
 
 test("moving the split away clears the slicing answer that belonged to it", async ({ page }) => {
