@@ -76,6 +76,13 @@ whether the problem is solved.
 - **Fix:** also trimmed that column's gap, tile and Start heights and the tab heights under `short-xl`.
   **Measured:** ribs tabs end at 790 (in an 800px window); wings and tri-tip fit exactly.
 - **Lesson (again):** after trimming one column, re-measure which element sets the height.
+- **What that fix broke (I caught it later, in a README screenshot):** on short laptop screens
+  the grill kept its large negative top margin while being smaller, so the instruction strip covered the
+  top 25px of Pip on all three cook steps (measured at 1280×800, 1280×720, 1366×768, 1440×860; not at
+  1440×900 and up), and the pit keys overflowed their boxes by 5–6px. The fold was measured; what sat
+  under the header was not looked at. **Fix:** grill 33.75rem with a smaller negative margin, 12px
+  trimmed from the header's gaps, thinner pit keys. **Measured:** overlap 0 at all seven sizes, page
+  height unchanged (800 at 1280×800), keys fit. An e2e test now checks Pip against the strip.
 
 ## Blank flyer between steps — solved on the fourth attempt
 

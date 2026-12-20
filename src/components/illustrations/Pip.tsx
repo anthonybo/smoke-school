@@ -19,7 +19,7 @@ export function Pip({ tempF, mood, face = true }: { tempF: number | null; mood: 
   return (
     <g>
       {tempF === null ? <CoiledProbes /> : <Probes />}
-      <g transform="translate(118 158) scale(1.15)">
+      <g data-testid="pip" transform="translate(118 158) scale(1.15)">
         <g key={mood} className="motion-safe:animate-[pip-hop_520ms_var(--ease-paper)_1]">
           {/* stand foot on the hopper lid */}
           <rect x="10" y="78" width="64" height="7" rx="3" fill={INK} />

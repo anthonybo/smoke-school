@@ -40,11 +40,11 @@ export function StepScreen({ stepId }: { stepId: StepId }) {
             >
               {step.title}
             </h1>
-            <p className="paper mt-4 inline-block -rotate-[0.6deg] px-4 py-1.5 text-lg font-extrabold sm:text-xl">
+            <p className="paper mt-4 inline-block -rotate-[0.6deg] px-4 py-1.5 text-lg font-extrabold sm:text-xl short-xl:mt-2">
               {step.instruction}
             </p>
           </header>
-          <div className="mt-6 xl:mt-4">
+          <div className="mt-6 xl:mt-4 short-xl:mt-3">
             <Body key={generation} stepId={stepId} />
           </div>
         </main>

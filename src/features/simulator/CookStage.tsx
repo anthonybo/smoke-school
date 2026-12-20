@@ -28,7 +28,9 @@ export function CookStage({ grill, controller, insideF, bubble, decision, status
   const running = status === "running";
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 xl:gap-y-3 lg:grid-cols-[minmax(0,1.75fr)_minmax(20rem,1fr)]">
-      <div className="relative min-w-0 lg:max-w-[46rem] xl:-mt-36 short-xl:max-w-[37rem]">
+      {/* On a short laptop screen the grill is smaller and starts lower, so Pip (top-left, on the hopper)
+          stands clear of the instruction strip above him instead of behind it. */}
+      <div className="relative min-w-0 lg:max-w-[46rem] xl:-mt-36 short-xl:-mt-24 short-xl:max-w-[33.75rem]">
         {grill}
         {controller}
         {/* Decorative repeat of Pip's LCD (the result is announced through the status region). */}

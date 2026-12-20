@@ -28,7 +28,7 @@ export function PitController({ value, options, onChange, disabled }: Props) {
   return (
     <fieldset
       disabled={disabled || !onChange}
-      className="bg-ink text-paper w-full rounded-lg p-2 xl:absolute xl:top-[48.3%] xl:left-[10.9%] xl:h-[21.3%] xl:w-[15.5%]"
+      className="bg-ink text-paper w-full rounded-lg p-2 xl:absolute xl:top-[48.3%] xl:left-[10.9%] xl:h-[21.3%] xl:w-[15.5%] short-xl:p-1"
     >
       <legend className="sr-only">Pit temperature</legend>
       <div aria-hidden="true" className="bg-paper text-ink mb-2 flex items-baseline justify-between rounded-sm px-2 xl:mb-1">
@@ -36,12 +36,14 @@ export function PitController({ value, options, onChange, disabled }: Props) {
         <span className="font-display text-2xl xl:text-xl 2xl:text-2xl">{value}°F</span>
       </div>
       {/* Wraps instead of overlapping when users widen text spacing (WCAG 1.4.12). */}
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1 short-xl:gap-0.5">
           {options.map((t) => (
             <label
               key={t}
               className={[
-                "grid min-h-10 min-w-10 flex-1 xl:min-w-0 xl:text-xs 2xl:text-sm cursor-pointer place-items-center has-[:disabled]:cursor-not-allowed rounded-sm border-2 text-sm font-extrabold xl:min-h-8",
+                "grid min-h-10 min-w-10 flex-1 xl:min-w-0 xl:text-xs 2xl:text-[0.8rem] cursor-pointer place-items-center has-[:disabled]:cursor-not-allowed rounded-sm border-2 text-sm font-extrabold xl:min-h-8",
+                // The drawn controller is small on a short laptop screen: thinner keys, so "225" fits its key.
+                "short-xl:border short-xl:text-[0.7rem]",
                 "has-[:focus-visible]:outline-paper has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2",
                 t === value ? "bg-paper text-ink border-paper" : "border-paper",
               ].join(" ")}

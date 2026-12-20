@@ -153,3 +153,19 @@ test("changing the decision after a cook clears the old result (it would give th
   await expect(page.getByRole("heading", { name: "Pushed through" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
 });
+
+// On a short laptop screen the grill tucks up beside the header. It once tucked far enough that the
+// instruction strip covered Pip's face.
+test("on a short laptop screen the instruction strip does not cover Pip", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const step of ["wings", "ribs", "tri-tip"]) {
+    await gotoReady(page, `/learn/${step}`);
+    const overlap = await page.evaluate(() => {
+      const pip = document.querySelector('[data-testid="pip"]')!.getBoundingClientRect();
+      const strip = document.querySelector("header p")!.getBoundingClientRect();
+      const across = pip.left < strip.right && strip.left < pip.right;
+      return across ? Math.max(0, Math.min(pip.bottom, strip.bottom) - Math.max(pip.top, strip.top)) : 0;
+    });
+    expect(overlap, step).toBe(0);
+  }
+});
