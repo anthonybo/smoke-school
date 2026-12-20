@@ -2,6 +2,7 @@
 
 import { useElementWidth } from "@/lib/a11y/use-element-width";
 import type { CookResult, Sample } from "@/lib/sim/types";
+import { type Box, firstClear, textBox, textWidth } from "./chart-layout";
 
 export interface TimelineMark {
   tempF: number;
@@ -9,6 +10,14 @@ export interface TimelineMark {
   /** Used on narrow charts (under NARROW px), where the full label would run into the tags. */
   short?: string;
 }
+
+/**
+ * The learner's guess, drawn against the curve. "time": a flag planted on the time axis. "temp": a tick
+ * where they said the meat would end, on the column where the carryover tail ends.
+ */
+export type TimelineGuess =
+  | { kind: "time"; minute: number; label: string; short: string; text: string }
+  | { kind: "temp"; tempF: number; label: string; short: string; text: string };
 
 const NARROW = 480;
 
@@ -30,6 +39,8 @@ interface Props {
   carryover?: { show: boolean; label: string };
   /** Chart height in px; the ribs step uses more so the stall band reads. */
   height?: number;
+  /** `text` is the marker in words, for screen readers (the chart itself is hidden from them). */
+  guess?: TimelineGuess | null;
 }
 
 const DEFAULT_H = 112;
@@ -40,19 +51,28 @@ const FONT = "var(--font-franklin)";
 const PAPER = "#F4F4F0";
 /** A paper halo behind chart words, so a line running under one never makes it unreadable. */
 const HALO = { stroke: PAPER, strokeWidth: 4, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
-/** Room after the pull for the carryover tail and its two-line label. */
+/** Room after the pull for the carryover tail and its label. */
 const CARRY_MIN = 55;
+/** The tail ends this many minutes after the pull. */
+const TAIL_MIN = 18;
+const LINE = 12;
+const GHOST_TEXT = "Last cook";
 
 /**
  * The cook curve: the flyer's organizing line. Decorative to screen readers; the summary sentence and
  * the data table carry the same information as text. Every line carries a word, never style alone.
  */
-export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxTempF, marks, band, carryover, height = DEFAULT_H }: Props) {
+export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxTempF, marks, band, carryover, height = DEFAULT_H, guess }: Props) {
   const H = height;
   const [ref, width] = useElementWidth<HTMLDivElement>(1000);
   const spanMin =
-    Math.max(axisMinutes, result?.totalMinutes ?? 0, ghost?.totalMinutes ?? 0, forecast?.totalMinutes ?? 0) +
-    (carryover ? CARRY_MIN : 0);
+    Math.max(
+      axisMinutes,
+      result?.totalMinutes ?? 0,
+      ghost?.totalMinutes ?? 0,
+      forecast?.totalMinutes ?? 0,
+      guess?.kind === "time" ? guess.minute : 0,
+    ) + (carryover ? CARRY_MIN : 0);
   const x = (m: number) => PAD.l + (m / spanMin) * (width - PAD.l - PAD.r);
   const y = (f: number) => PAD.t + (1 - (f - MIN_F) / (maxTempF - MIN_F)) * (H - PAD.t - PAD.b);
   const path = (samples: Sample[]) =>
@@ -69,6 +89,96 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
   const stallEnd = result?.events.find((e) => e.kind === "stall-end");
   const stallTo = stallEnd && now && stallEnd.minute <= now.minute ? stallEnd.minute : now?.minute;
   const endOf = (r: CookResult) => r.samples.at(-1)!;
+  const narrow = width < NARROW;
+  const base = H - PAD.b;
+  const points = (samples: Sample[]) => samples.map((s) => ({ x: x(s.minute), y: y(s.coreF) }));
+  const tagBox = (tx: number, ty: number, text: string, above?: boolean, right?: boolean): Box => {
+    const l = right ? tx + 4 : Math.max(2, tx - tagWidth(text) - 4);
+    const t = above ? Math.max(0, ty - 2) : ty - 22;
+    return { l, t, r: l + tagWidth(text), b: t + 18 };
+  };
+
+  // Fixed labels first; the movable ones (PLAN, "Last cook") then take the first clear spot.
+  const markText = (m: TimelineMark) => (narrow && m.short ? m.short : m.label);
+  const markY = (m: TimelineMark, i: number) => (i % 2 === 0 ? y(m.tempF) - 4 : y(m.tempF) + 13);
+  const fixed: Box[] = marks.map((m, i) => textBox(PAD.l + 4, markY(m, i), markText(m), 12));
+  const bandText = band ? (narrow && band.short ? band.short : band.label) : "";
+  if (band) fixed.push(tagBox(width - PAD.r, y(band.fromF) + 9, bandText));
+  // The NOW tag sits at the top of its line; with a carryover tail it sits higher, so a tail that
+  // climbs to the top of the chart ends under it, not behind it.
+  const nowTop = carryover ? 1 : PAD.t;
+  const nowTagY = carryover ? 3 : PAD.t - 2;
+  // Where the NOW tag ends up (PULLED), so nothing is placed where it will land.
+  const pullX = result ? x(result.totalMinutes) : null;
+  const pullRight = pullX !== null && pullX + 4 + tagWidth("PULLED") <= width - 2;
+  if (pullX !== null) fixed.push(tagBox(pullX, nowTagY, "PULLED", true, pullRight));
+
+  // The guess flag (time): its tag goes right of the pole when it fits, else left. The pole may run
+  // through the caption in the bottom-right corner, so the caption steps left of it.
+  const flagX = guess?.kind === "time" ? x(guess.minute) : null;
+  const flagText = guess ? (narrow ? guess.short : guess.label) : "";
+  const flagRight = flagX !== null && flagX + 4 + tagWidth(flagText) <= width - 2;
+  if (flagX !== null) fixed.push(tagBox(flagX, base - 34, flagText, true, flagRight));
+  const caption = width >= 560 ? "Internal °F · simplified model" : "Internal °F";
+  const captionRight = width - PAD.r - 4;
+  const captionEnd = flagX !== null && flagX < captionRight + 4 && flagX > captionRight - textWidth(caption) - 6 ? flagX - 8 : captionRight;
+  fixed.push(textBox(captionEnd - textWidth(caption), base - 6, caption));
+
+  // The guess tick (temp) starts where the tail ends, so a tail that lands on it runs into it. Its
+  // label sits beside it until the cook is done; then the tail's label takes it as a last line.
+  const tailOf = result ?? forecast ?? null;
+  const tickX = guess?.kind === "temp" && tailOf ? x(tailOf.totalMinutes + TAIL_MIN) + 3 : null;
+  const tickY = guess?.kind === "temp" ? y(guess.tempF) : 0;
+  const tailShown = Boolean(carryover?.show && result);
+  const tailLines = tailShown && carryover ? [...carryover.label.split(": "), ...(tickX !== null ? [flagText] : [])] : [];
+  // Under the PULLED tag and above the corner caption, however many lines there are.
+  const tailTop = result ? Math.max(nowTagY + 28, Math.min(y(result.finalCoreF) + 16, base - 18 - (tailLines.length - 1) * LINE)) : 0;
+  const tailLabelX = result ? x(result.totalMinutes + TAIL_MIN) + (tickX !== null ? 20 : 4) : 0;
+  tailLines.forEach((line, i) => fixed.push(textBox(tailLabelX, tailTop + i * LINE, line)));
+  if (tickX !== null && !tailShown) fixed.push(textBox(tickX + 17, tickY + 4, flagText));
+
+  const bounds: Box = { l: 2, t: 2, r: width - 2, b: base - 2 };
+  const planShown = Boolean(forecast && !result);
+  // Under the plan line, part-way along: the first spot clear of the labels above.
+  const planSpots = forecast
+    ? [0.55, 0.7, 0.4, 0.85, 0.25].map((f) => {
+        const s = forecast.samples[Math.floor(forecast.samples.length * f)] ?? endOf(forecast);
+        const at = { x: x(s.minute) + 22, y: y(s.coreF) + 26 };
+        return { ...at, box: tagBox(at.x, at.y, "PLAN") };
+      })
+    : [];
+  const planTag = firstClear(planSpots, bounds, fixed) ?? planSpots[0] ?? null;
+
+  // "Last cook" goes by the end of the dotted line (under it, over it, on its near side) or under the
+  // line further back. With no clear spot it is left off rather than printed across another label.
+  const ghostLabel = ghost
+    ? firstClear(
+        (() => {
+          const end = { x: x(endOf(ghost).minute), y: y(endOf(ghost).coreF) };
+          const w = textWidth(GHOST_TEXT);
+          const rightX = Math.min(end.x + 6, width - PAD.r - w);
+          const under = [0.85, 0.7, 0.55, 0.4].map((f) => {
+            const s = ghost.samples[Math.floor(ghost.samples.length * f)] ?? endOf(ghost);
+            return { x: x(s.minute) + 10, y: y(s.coreF) + 20 };
+          });
+          return [
+            { x: rightX, y: end.y + 14 },
+            { x: rightX, y: end.y - 8 },
+            { x: end.x - 8 - w, y: end.y - 10 },
+            { x: end.x - 8 - w, y: end.y + 18 },
+            ...under,
+          ].map((at) => ({ ...at, box: textBox(at.x, at.y, GHOST_TEXT) }));
+        })(),
+        bounds,
+        [
+          ...fixed,
+          ...(planShown && planTag ? [planTag.box] : []),
+          // The pull line: a word must not straddle it.
+          ...(pullX !== null ? [{ l: pullX - 3, t: PAD.t, r: pullX + 3, b: base }] : []),
+        ],
+        [points(ghost.samples), ...(result ? [points(result.samples)] : planShown && forecast ? [points(forecast.samples)] : [])],
+      )
+    : null;
 
   return (
     <div ref={ref} className="paper w-full min-w-0 overflow-hidden">
@@ -87,7 +197,7 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
             ) : null}
             {/* At the band's right end: the target labels own the left, and by the right edge the curve is
                 long past the stall (it ends high, top-right). */}
-            <Tag x={width - PAD.r} y={y(band.fromF) + 9} text={width < NARROW && band.short ? band.short : band.label} />
+            <Tag x={width - PAD.r} y={y(band.fromF) + 9} text={bandText} />
           </g>
         ) : null}
         {marks.map((m, i) => (
@@ -95,8 +205,8 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
             <path d={`M${PAD.l} ${y(m.tempF)} H${width - PAD.r}`} stroke={INK} strokeWidth="1.5" strokeDasharray="3 5" />
             {/* Top-left, where the curve is still cold and low; the right side is where it ends and the
                 NOW/PULLED tag lands. Alternate sides of the line so close marks (165/175°F) never collide. */}
-            <text x={PAD.l + 4} y={i % 2 === 0 ? y(m.tempF) - 4 : y(m.tempF) + 13} fontFamily={FONT} fontWeight="800" fontSize="12" fill={INK} {...HALO}>
-              {width < NARROW && m.short ? m.short : m.label}
+            <text x={PAD.l + 4} y={markY(m, i)} fontFamily={FONT} fontWeight="800" fontSize="12" fill={INK} {...HALO}>
+              {markText(m)}
             </text>
           </g>
         ))}
@@ -107,30 +217,31 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
           </text>
         ))}
 
-        {forecast && !result ? (
+        {forecast && !result && planTag ? (
           <g>
             <path d={path(forecast.samples)} fill="none" stroke={INK} strokeWidth="4" strokeDasharray="10 8" />
-            {/* Mid-line, under the curve: the line's end is where the target labels sit. */}
-            <PlanTag sample={forecast.samples[Math.floor(forecast.samples.length * 0.55)] ?? endOf(forecast)} x={x} y={y} />
+            <Tag x={planTag.x} y={planTag.y} text="PLAN" />
           </g>
         ) : null}
         {ghost ? (
           <g>
             <path d={path(ghost.samples)} fill="none" stroke={INK} strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
-            <text x={Math.min(x(endOf(ghost).minute) + 6, width - PAD.r - 52)} y={y(endOf(ghost).coreF) + 14} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
-              Last cook
-            </text>
+            {ghostLabel ? (
+              <text x={ghostLabel.x} y={ghostLabel.y} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
+                {GHOST_TEXT}
+              </text>
+            ) : null}
           </g>
         ) : null}
         {shown.length > 1 ? <path d={path(shown)} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" /> : null}
         {carryover?.show && result ? (
           <g>
-            <path d={`M${x(result.totalMinutes)} ${y(result.pulledAtF)} Q${x(result.totalMinutes + 8)} ${y(result.finalCoreF)} ${x(result.totalMinutes + 18)} ${y(result.finalCoreF)}`} fill="none" stroke={INK} strokeWidth="4" strokeDasharray="2 6" strokeLinecap="round" />
-            {/* Just under the end of the tail it describes, in the room CARRY_MIN keeps after the pull
+            <path d={`M${x(result.totalMinutes)} ${y(result.pulledAtF)} Q${x(result.totalMinutes + 8)} ${y(result.finalCoreF)} ${x(result.totalMinutes + TAIL_MIN)} ${y(result.finalCoreF)}`} fill="none" stroke={INK} strokeWidth="4" strokeDasharray="2 6" strokeLinecap="round" />
+            {/* Beside the end of the tail it describes, in the room CARRY_MIN keeps after the pull
                 (below it: the NOW/PULLED tag owns the top). */}
-            <text x={x(result.totalMinutes + 18) + 4} y={y(result.finalCoreF) + 16} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
-              {carryover.label.split(": ").map((part, i) => (
-                <tspan key={part} x={x(result.totalMinutes + 18) + 4} dy={i ? 13 : 0}>
+            <text x={tailLabelX} y={tailTop} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
+              {tailLines.map((part, i) => (
+                <tspan key={part} x={tailLabelX} dy={i ? LINE : 0}>
                   {part}
                 </tspan>
               ))}
@@ -139,23 +250,37 @@ export function CookTimeline({ result, index, forecast, ghost, axisMinutes, maxT
         ) : null}
         {now ? (
           <g>
-            <path d={`M${x(now.minute)} ${PAD.t} V${H - PAD.b}`} stroke={INK} strokeWidth="3" />
+            <path d={`M${x(now.minute)} ${nowTop} V${H - PAD.b}`} stroke={INK} strokeWidth="3" />
             {/* Right of the line when it fits (the target labels are on the left), else left of it. */}
-            <Tag x={x(now.minute)} y={PAD.t - 2} text={finished ? "PULLED" : "NOW"} above right={x(now.minute) + 4 + tagWidth(finished ? "PULLED" : "NOW") <= width - 2} />
+            <Tag x={x(now.minute)} y={nowTagY} text={finished ? "PULLED" : "NOW"} above right={x(now.minute) + 4 + tagWidth(finished ? "PULLED" : "NOW") <= width - 2} />
             <circle cx={x(now.minute)} cy={y(now.coreF)} r="8" fill="#2FB673" stroke={INK} strokeWidth="4" />
           </g>
         ) : null}
+        {flagX !== null ? (
+          <g>
+            {/* After the NOW line, so that line passes behind the tag instead of through its words. */}
+            <path d={`M${flagX} ${base} V${base - 34}`} stroke={INK} strokeWidth="3" />
+            <Tag x={flagX} y={base - 34} text={flagText} above right={flagRight} />
+          </g>
+        ) : null}
+        {tickX !== null ? (
+          <g>
+            <path d={`M${tickX} ${tickY} h12`} stroke={INK} strokeWidth="4" />
+            {tailShown ? null : (
+              <text x={tickX + 17} y={tickY + 4} fontFamily={FONT} fontWeight="800" fontSize="11" fill={INK} {...HALO}>
+                {flagText}
+              </text>
+            )}
+          </g>
+        ) : null}
         {/* Bottom-right: the curve ends top-right, so this corner stays empty. */}
-        <text x={width - PAD.r - 4} y={H - PAD.b - 6} textAnchor="end" fontFamily={FONT} fontWeight="700" fontSize="11" fill={INK} {...HALO}>
-          {width >= 560 ? "Internal °F · simplified model" : "Internal °F"}
+        <text x={captionEnd} y={base - 6} textAnchor="end" fontFamily={FONT} fontWeight="700" fontSize="11" fill={INK} {...HALO}>
+          {caption}
         </text>
       </svg>
+      {guess ? <p className="sr-only">{guess.text}</p> : null}
     </div>
   );
-}
-
-function PlanTag({ sample, x, y }: { sample: Sample; x: (m: number) => number; y: (f: number) => number }) {
-  return <Tag x={x(sample.minute) + 22} y={y(sample.coreF) + 26} text="PLAN" />;
 }
 
 /** A black toner tag with orange Anton caps, like the flyer's labels. */

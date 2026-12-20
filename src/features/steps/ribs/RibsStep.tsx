@@ -4,18 +4,20 @@ import { useEffect, useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { RibsOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
-import { ribsText } from "@/content/cooks";
+import { guessText, ribsGuess, ribsText } from "@/content/cooks";
 import type { StepId } from "@/content/steps";
 import { CookData } from "@/features/simulator/CookData";
 import { CookFeedback } from "@/features/simulator/CookFeedback";
 import { CookStage } from "@/features/simulator/CookStage";
 import { CookTimeline } from "@/features/simulator/CookTimeline";
+import { GuessPanel } from "@/features/simulator/GuessPanel";
 import { GuideBubble } from "@/features/simulator/GuideBubble";
 import { PitController } from "@/features/simulator/PitController";
-import { useCookPlayback } from "@/features/simulator/use-cook-playback";
+import { usePredictedCook } from "@/features/simulator/use-predicted-cook";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
 import { CUTS } from "@/lib/sim/cuts";
-import { evaluateRibs, type Feedback } from "@/lib/sim/evaluate";
+import { evaluateRibs } from "@/lib/sim/evaluate";
+import { ribsGuessOptions, ribsGuessResult } from "@/lib/sim/guess";
 import { simulateCook } from "@/lib/sim/model";
 import { RIBS_DONE_F, RIBS_PIT_OPTIONS, ribsPlan } from "@/lib/sim/plans";
 import type { CookResult, WrapKind } from "@/lib/sim/types";
@@ -23,41 +25,35 @@ import { FoilPicture, NoWrapPicture, PaperPicture } from "./wrap-pictures";
 
 const cut = CUTS.ribs;
 
+const WRAP_LABEL = { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>;
+
+/** The guess as it was made: a time, for one pit temperature and wrap. Later cooks are held against it. */
+interface RibsGuess {
+  value: WrapKind;
+  minutes: number;
+  pitF: number;
+  wrap: WrapKind;
+}
+
 export function RibsStep({ stepId }: { stepId: StepId }) {
-  const { complete, announce, guideHidden } = useTutorial();
+  const { announce, guideHidden, note } = useTutorial();
   const [pit, setPit] = useState(250);
   const [wrap, setWrap] = useState<WrapKind | null>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [ghost, setGhost] = useState<CookResult | null>(null);
-  const [nudge, setNudge] = useState<string | null>(null);
-  const { result, index, sample, status, play, clear } = useCookPlayback((r, offScreen) => {
-    if (!wrap) return;
-    const fb = evaluateRibs(cut, ribsPlan(pit, wrap), r, wrap);
-    setFeedback(fb);
-    complete(stepId);
-    if (!offScreen) announce(`Cook finished: ${fb.verdict}. ${fb.what}`);
+  const forecast = simulateCook(cut, ribsPlan(pit, wrap ?? "none"));
+  const { planRef, guessRef, ...cook } = usePredictedCook<RibsGuess>({
+    stepId,
+    cook: wrap ? forecast : null,
+    needDecision: ribsText.needWrap,
+    question: ribsGuess.legend(RIBS_DONE_F),
+    evaluate: (r) => evaluateRibs(cut, ribsPlan(pit, wrap ?? "none"), r, wrap ?? "none"),
+    outcome: (g, r) =>
+      ribsGuess.outcome(g, { pitF: pit, wrap: wrap ?? "none", doneF: RIBS_DONE_F, ...ribsGuessResult(cut, pit, g.minutes, r) }),
+    onCooked: () => {
+      if (wrap) note({ ribs: { pitF: pit, wrap } });
+    },
   });
-
-  // A new decision after a finished cook: back to "ready", keeping the old run as the dotted "Last cook" line.
-  function rearm() {
-    if (status !== "done" || !result) return;
-    setGhost(result);
-    setFeedback(null);
-    clear();
-  }
-
-  function start() {
-    if (!wrap) {
-      setNudge(ribsText.needWrap);
-      announce(ribsText.needWrap);
-      return;
-    }
-    setNudge(null);
-    if (result) setGhost(result);
-    setFeedback(null);
-    announce("Cook started.");
-    play(simulateCook(cut, ribsPlan(pit, wrap)));
-  }
+  const { result, index, sample, status, feedback, ghost, guess } = cook;
+  const guessOptions = wrap ? ribsGuessOptions(cut, pit, wrap) : [];
 
   const minute = sample?.minute ?? 0;
   const ev = (k: string) => result?.events.find((e) => e.kind === k);
@@ -73,7 +69,7 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
   }, [phase, announce]);
 
   const bubble =
-    nudge ??
+    cook.prompt ??
     (status === "done" && feedback
       ? feedback.pip
       : status === "running"
@@ -87,7 +83,8 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
   return (
     <CookStage
       status={status}
-      onStart={start}
+      startLabel={cook.startLabel}
+      onStart={cook.start}
       grill={
         <PelletGrill
           label={status === "idle" ? ribsText.idleLabel : ribsText.grillLabel}
@@ -100,31 +97,47 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
         />
       }
       insideF={status === "idle" ? null : (sample?.coreF ?? null)}
-      controller={<PitController value={pit} options={RIBS_PIT_OPTIONS} onChange={status === "running" ? undefined : (v) => { setPit(v); rearm(); }} />}
+      controller={<PitController value={pit} options={RIBS_PIT_OPTIONS} onChange={status === "running" ? undefined : (v) => { setPit(v); cook.decided(); }} />}
       bubble={<GuideBubble text={bubble} />}
       decision={
-        <PictureChoice<WrapKind>
-          legend="Wrap at the stall"
-          value={wrap}
-          onChange={(v) => {
-            setWrap(v);
-            rearm();
-            setNudge(null);
-          }}
-          disabled={status === "running"}
-          options={[
-            { value: "foil", label: "Foil", picture: <FoilPicture /> },
-            { value: "paper", label: "Paper", picture: <PaperPicture /> },
-            { value: "none", label: "No wrap", picture: <NoWrapPicture /> },
-          ]}
-        />
+        cook.stage === "guess" && wrap ? (
+          <GuessPanel<WrapKind>
+            summary={ribsGuess.summary(pit, wrap)}
+            onChange={cook.change}
+            legend={ribsGuess.legend(RIBS_DONE_F)}
+            options={guessOptions.map((o) => ({ value: o.value, label: ribsGuess.option(o.minutes) }))}
+            value={guess?.value ?? null}
+            onPick={(value) => cook.pick({ value, minutes: guessOptions.find((o) => o.value === value)!.minutes, pitF: pit, wrap })}
+            locked={status === "running"}
+            guessRef={guessRef}
+          />
+        ) : (
+          <div ref={planRef} className="min-w-0">
+            <PictureChoice<WrapKind>
+              legend="Wrap at the stall"
+              value={wrap}
+              onChange={(v) => {
+                setWrap(v);
+                cook.decided();
+              }}
+              disabled={status === "running"}
+              options={[
+                { value: "foil", label: WRAP_LABEL.foil, picture: <FoilPicture /> },
+                { value: "paper", label: WRAP_LABEL.paper, picture: <PaperPicture /> },
+                { value: "none", label: WRAP_LABEL.none, picture: <NoWrapPicture /> },
+              ]}
+            />
+          </div>
+        )
       }
       timeline={
         <CookTimeline
           result={result}
           index={index}
           ghost={ghost}
-          forecast={simulateCook(cut, ribsPlan(pit, wrap ?? "none"))}
+          // Before the first cook the plan line stops where the stall begins: the rest is the guess.
+          forecast={cook.asked ? forecast : untilStall(forecast)}
+          guess={guess ? { kind: "time", minute: guess.minutes, label: guessText.tag, short: guessText.tagShort, text: ribsGuess.chart(guess.minutes) } : null}
           band={{ fromF: 150, toF: 170, label: "STALL 150–170°F", short: "STALL" }}
           axisMinutes={300}
           height={128}
@@ -144,7 +157,14 @@ export function RibsStep({ stepId }: { stepId: StepId }) {
           </p>
         )
       }
-      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} step={stepId} /> : null}
+      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
     />
   );
+}
+
+/** The cook as planned up to the stall, so the dashed plan doesn't give the finish time away. */
+function untilStall(plan: CookResult): CookResult {
+  const at = plan.events.find((e) => e.kind === "stall-start")?.minute;
+  if (at === undefined) return plan;
+  return { ...plan, samples: plan.samples.filter((s) => s.minute <= at), totalMinutes: at };
 }

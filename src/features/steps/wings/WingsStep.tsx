@@ -4,56 +4,54 @@ import { useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { WingsOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
-import { wingsText } from "@/content/cooks";
+import { wingsGuess, wingsText } from "@/content/cooks";
 import type { StepId } from "@/content/steps";
 import { CookData } from "@/features/simulator/CookData";
 import { CookFeedback } from "@/features/simulator/CookFeedback";
 import { CookStage } from "@/features/simulator/CookStage";
 import { CookTimeline } from "@/features/simulator/CookTimeline";
+import { GuessPanel } from "@/features/simulator/GuessPanel";
 import { GuideBubble } from "@/features/simulator/GuideBubble";
 import { PitController } from "@/features/simulator/PitController";
-import { useCookPlayback } from "@/features/simulator/use-cook-playback";
+import { usePredictedCook } from "@/features/simulator/use-predicted-cook";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
 import { CUTS } from "@/lib/sim/cuts";
-import { evaluateWings, isCrisp, type Feedback } from "@/lib/sim/evaluate";
+import { evaluateWings, isCrisp } from "@/lib/sim/evaluate";
+import { type WingsGuessId, wingsCrispPlans, wingsGuessOptions } from "@/lib/sim/guess";
 import { HOT_PIT_F, hotMinutesUpTo, simulateCook } from "@/lib/sim/model";
 import { WINGS_HOT_F, WINGS_LOW_F, WINGS_PULL_F, type WingPlanId, wingsPlan } from "@/lib/sim/plans";
-import type { CookResult } from "@/lib/sim/types";
 
 const cut = CUTS.wings;
 
+const GUESS_OPTIONS = wingsGuessOptions(cut).map((o) => ({ value: o.value, label: wingsGuess.options[o.value] }));
+
 export function WingsStep({ stepId }: { stepId: StepId }) {
-  const { complete, announce, guideHidden } = useTutorial();
+  const { guideHidden, notes, note } = useTutorial();
   const [plan, setPlan] = useState<WingPlanId>("low");
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [ghost, setGhost] = useState<CookResult | null>(null);
-  const { result, index, sample, status, play, clear } = useCookPlayback((r, offScreen) => {
-    const fb = evaluateWings(cut, r);
-    setFeedback(fb);
-    complete(stepId);
-    if (!offScreen) announce(`Cook finished: ${fb.verdict}. ${fb.what}`);
+  const forecast = simulateCook(cut, wingsPlan(plan));
+  const { planRef, guessRef, ...cook } = usePredictedCook<{ value: WingsGuessId }>({
+    stepId,
+    cook: forecast,
+    needDecision: "",
+    question: wingsGuess.legend,
+    evaluate: (r) => evaluateWings(cut, r),
+    // Resolved by what they cook: one plan shows one skin; with both cooked the comparison is plain.
+    outcome: (g, r) =>
+      wingsGuess.outcome(
+        g.value,
+        { plan, insideF: r.pulledAtF, crisp: isCrisp(r.hotMinutes), hotPitF: WINGS_HOT_F },
+        new Set([...(notes.wings ?? []), plan]).size > 1 ? wingsCrispPlans(cut) : null,
+      ),
+    onCooked: () => note({ wings: [...new Set([...(notes.wings ?? []), plan])] }),
   });
-
-  // A new decision after a finished cook: back to "ready", keeping the old run as the dotted "Last cook" line.
-  function rearm() {
-    if (status !== "done" || !result) return;
-    setGhost(result);
-    setFeedback(null);
-    clear();
-  }
-
-  function start() {
-    if (result) setGhost(result);
-    setFeedback(null);
-    announce("Cook started.");
-    play(simulateCook(cut, wingsPlan(plan)));
-  }
+  const { result, index, sample, status, feedback, ghost } = cook;
 
   // Skin renders once the pit has been hot for a while (same rule the feedback uses).
   const crisp = status !== "idle" && result !== null && isCrisp(hotMinutesUpTo(result, index));
   const pitNow = sample?.pitF ?? WINGS_LOW_F;
   const bubble =
-    status === "done" && feedback
+    cook.prompt ??
+    (status === "done" && feedback
       ? feedback.pip
       : status === "running"
         ? pitNow >= WINGS_HOT_F
@@ -61,12 +59,13 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
           : pitNow >= HOT_PIT_F
             ? wingsText.heatingUp
             : wingsText.climbing
-        : wingsText.intro;
+        : wingsText.intro);
 
   return (
     <CookStage
       status={status}
-      onStart={start}
+      startLabel={cook.startLabel}
+      onStart={cook.start}
       grill={
         <PelletGrill
           label={status === "idle" ? wingsText.idleLabel : wingsText.grillLabel}
@@ -82,26 +81,41 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
       controller={<PitController value={status === "idle" ? WINGS_LOW_F : pitNow} options={[]} />}
       bubble={<GuideBubble text={bubble} />}
       decision={
-        <PictureChoice<WingPlanId>
-          legend="Heat plan"
-          value={plan}
-          onChange={(v) => {
-            setPlan(v);
-            rearm();
-          }}
-          disabled={status === "running"}
-          options={[
-            { value: "low", label: "Low the whole way", hint: `${WINGS_LOW_F}°F`, picture: <PlanPicture hot={false} /> },
-            { value: "low-then-hot", label: "Low, then hot", hint: `${WINGS_LOW_F} → ${WINGS_HOT_F}°F`, picture: <PlanPicture hot /> },
-          ]}
-        />
+        cook.stage === "guess" ? (
+          <GuessPanel<WingsGuessId>
+            summary={wingsGuess.summary(plan)}
+            onChange={cook.change}
+            legend={wingsGuess.legend}
+            options={GUESS_OPTIONS}
+            value={cook.guess?.value ?? null}
+            onPick={(value) => cook.pick({ value })}
+            locked={status === "running"}
+            guessRef={guessRef}
+          />
+        ) : (
+          <div ref={planRef} className="min-w-0">
+            <PictureChoice<WingPlanId>
+              legend="Heat plan"
+              value={plan}
+              onChange={(v) => {
+                setPlan(v);
+                cook.decided();
+              }}
+              disabled={status === "running"}
+              options={[
+                { value: "low", label: wingsText.plans.low, hint: `${WINGS_LOW_F}°F`, picture: <PlanPicture hot={false} /> },
+                { value: "low-then-hot", label: wingsText.plans["low-then-hot"], hint: `${WINGS_LOW_F} → ${WINGS_HOT_F}°F`, picture: <PlanPicture hot /> },
+              ]}
+            />
+          </div>
+        )
       }
       timeline={
         <CookTimeline
           result={result}
           index={index}
           ghost={ghost}
-          forecast={simulateCook(cut, wingsPlan(plan))}
+          forecast={forecast}
           axisMinutes={90}
           maxTempF={200}
           marks={[
@@ -117,7 +131,7 @@ export function WingsStep({ stepId }: { stepId: StepId }) {
           <p className="text-sm font-bold">{ghost ? wingsText.chartRepeat : wingsText.chartIdle}</p>
         )
       }
-      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} step={stepId} /> : null}
+      feedback={status === "done" && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
     />
   );
 }

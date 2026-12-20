@@ -1,0 +1,197 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { gotoReady } from "./helpers";
+
+// Predict, observe, explain: the first Start on a cook step asks for one guess instead of cooking.
+// Keyboard only, like tutorial.spec.ts: controls are focused and operated with Space/Enter.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function choose(page: Page, label: string) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page.getByRole("radio", { name: new RegExp(`^${escaped}`) }).focus();
+  await page.keyboard.press("Space");
+}
+
+async function press(page: Page, name: string | RegExp) {
+  await page.getByRole("button", { name, exact: typeof name === "string" }).focus();
+  await page.keyboard.press("Enter");
+}
+
+const guessGroup = (page: Page, legend: RegExp) => page.getByRole("group", { name: legend });
+const resultCard = (page: Page) => page.getByRole("region").filter({ has: page.locator("#result-heading") });
+
+test("the first Start asks for a guess and does not start the cook", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+
+  const guess = guessGroup(page, /When will Pip read 200°F\?/);
+  await expect(guess).toBeVisible();
+  await expect(guess.getByRole("radio")).toHaveCount(3);
+  // Focus moved to the question the learner's own action brought up, and it was announced.
+  await expect(guess.getByRole("radio").first()).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("One guess before it cooks. When will Pip read 200°F?");
+  // The plan is folded to one line, and nothing is cooking or cooked.
+  await expect(page.getByText("Foil, pit at 250°F")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Wrap at the stall" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /cooking/i })).toHaveCount(0);
+  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByRole("status")).not.toContainText("Cook started");
+});
+
+test("Cook it without a guess nudges instead of cooking", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+  await press(page, "Cook it");
+  await expect(page.getByRole("status")).toContainText("Pick a guess first");
+  await expect(page.getByText("Pick a guess first. Any guess will do.").first()).toBeVisible();
+  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cook it", exact: true })).toBeVisible();
+});
+
+test("with a guess the cook runs and the result leads with the guess", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+  // The longest of the three times: this foil cook finishes sooner.
+  await guessGroup(page, /When will Pip read/).getByRole("radio").last().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
+  const card = resultCard(page);
+  const terms = card.locator("dt");
+  await expect(terms).toHaveText(["Your guess", "What happened", "Why", "Try next"]);
+  const line = card.locator("dd").first();
+  await expect(line).toContainText(/You guessed \d h( \d+ min)?\./);
+  await expect(line).toContainText(/Pip read 200°F at 3 h 33 min, \d+ min sooner than that\./);
+  await expect(line).toContainText(/The foil stopped the sweating, so the stall lasted \d+ min, not 1 h \d+ min\./);
+  // The announced result carries the guess too.
+  await expect(page.getByRole("status")).toContainText(/Cook finished: Pushed through\. Your guess: You guessed/);
+  // The chart's marker has a text equivalent (the chart itself is hidden from assistive tech).
+  await expect(page.getByText(/^Your guess, flagged on the time axis: \d h/)).toBeAttached();
+  // Back on the plan, ready to retry.
+  await expect(page.getByRole("button", { name: /cook it again/i })).toBeFocused();
+  await expect(page.getByRole("group", { name: "Wrap at the stall" })).toBeVisible();
+});
+
+test("a second cook does not ask again and still shows the first guess", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /When will Pip read/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
+
+  // Same decision again: one press cooks.
+  await press(page, /cook it again/i);
+  await expect(page.getByRole("status")).toContainText("Cook finished");
+  await expect(guessGroup(page, /When will Pip read/)).toHaveCount(0);
+
+  // A new decision re-arms the step; Start cooks straight away, measured against the first guess.
+  await choose(page, "No wrap");
+  await expect(page.locator("#result-heading")).toHaveCount(0);
+  await press(page, /start the cook/i);
+  await expect(page.getByRole("heading", { name: "Slow but barky" })).toBeVisible();
+  await expect(guessGroup(page, /When will Pip read/)).toHaveCount(0);
+  await expect(resultCard(page).locator("dd").first()).toContainText(/Your first guess was \d h( \d+ min)?, for foil at 250°F\. This time Pip read 200°F at 4 h 10 min/);
+});
+
+test("Change returns to the plan, and a new decision drops the guess made for the old one", async ({ page }) => {
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+  const guess = guessGroup(page, /When will Pip read/);
+  await guess.getByRole("radio").nth(1).focus();
+  await page.keyboard.press("Space");
+  await press(page, "Change the plan");
+
+  await expect(guess).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /start the cook/i })).toBeVisible();
+  // Focus lands on the decision that came back, not on <body>.
+  await expect(page.getByRole("radio", { name: /^Foil/ })).toBeFocused();
+  await expect(page.locator("#result-heading")).toHaveCount(0);
+
+  // Same plan: the guess is kept.
+  await press(page, /start the cook/i);
+  await expect(guess.getByRole("radio").nth(1)).toBeChecked();
+
+  // A different wrap: the question is asked afresh.
+  await press(page, "Change the plan");
+  await choose(page, "No wrap");
+  await press(page, /start the cook/i);
+  await expect(guess.getByRole("radio", { checked: true })).toHaveCount(0);
+});
+
+test("each cook asks its own question once", async ({ page }) => {
+  await gotoReady(page, "/learn/wings");
+  await press(page, /start the cook/i);
+  const wings = guessGroup(page, /Which plan gives crisp skin\?/);
+  await expect(wings.getByRole("radio")).toHaveCount(3);
+  await choose(page, "Both the same");
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Rubbery skin" })).toBeVisible();
+  await expect(resultCard(page).locator("dd").first()).toContainText("You guessed crisp skin from both plans. Low the whole way: 175°F inside, soft skin.");
+  // The other plan settles it: same internal temperature, different skin.
+  await choose(page, "Low, then hot");
+  await press(page, /start the cook/i);
+  await expect(page.getByRole("heading", { name: "Crisp skin" })).toBeVisible();
+  await expect(resultCard(page).locator("dd").first()).toContainText("Both plans reached 175°F inside. Only low, then hot came out crisp.");
+
+  await gotoReady(page, "/learn/tri-tip");
+  await choose(page, "112°F");
+  await press(page, /start the cook/i);
+  const triTip = guessGroup(page, /After the sear and rest, it ends/);
+  await expect(triTip.getByRole("radio")).toHaveCount(3);
+  await choose(page, "The same");
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Medium-rare" })).toBeVisible();
+  await expect(resultCard(page).locator("dd").first()).toContainText("You guessed it would stay near 112°F. It ended at 132°F, 20°F above the pull.");
+});
+
+test("finished cooks are recorded for the last step", async ({ page }) => {
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("smoke-school:progress") ?? "null"));
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "275 degrees");
+  await choose(page, "Paper");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /When will Pip read/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await press(page, "Cook it");
+  await expect(page.getByRole("status")).toContainText("Cook finished");
+  await expect.poll(saved).toMatchObject({ notes: { ribs: { pitF: 275, wrap: "paper" } } });
+});
+
+test("no axe violations in the guess stage, or on a result that leads with the guess", async ({ page }) => {
+  const scan = async () => {
+    const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  };
+  await gotoReady(page, "/learn/wings");
+  await press(page, /start the cook/i);
+  await expect(guessGroup(page, /Which plan gives crisp skin/)).toBeVisible();
+  await scan();
+
+  await gotoReady(page, "/learn/ribs");
+  await choose(page, "Foil");
+  await press(page, /start the cook/i);
+  await guessGroup(page, /When will Pip read/).getByRole("radio").first().focus();
+  await page.keyboard.press("Space");
+  await scan();
+  await press(page, "Cook it");
+  await expect(page.getByRole("heading", { name: "Pushed through" })).toBeVisible();
+  await scan();
+
+  await gotoReady(page, "/learn/tri-tip");
+  await choose(page, "112°F");
+  await press(page, /start the cook/i);
+  await expect(guessGroup(page, /After the sear and rest/)).toBeVisible();
+  await scan();
+});

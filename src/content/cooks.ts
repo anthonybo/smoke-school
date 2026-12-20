@@ -1,4 +1,10 @@
-// Learner-facing words for the three cooks. Numbers come from docs/research/method.md.
+// Learner-facing words for the three cooks. Numbers come from docs/research/method.md, or are passed in
+// from the simulator. Pip's guidance fades across the cooks: wings says what to do, ribs hints, tri-tip
+// states only the goal.
+import { formatDuration, formatTemp } from "@/lib/sim/format";
+import type { TriTipGuessId, WingsGuessId } from "@/lib/sim/guess";
+import type { WingPlanId } from "@/lib/sim/plans";
+import type { WrapKind } from "@/lib/sim/types";
 
 /** Label for the large internal-temperature readout under the grill on narrower screens. */
 export const insideLabel = "Inside the meat (Pip)";
@@ -7,7 +13,7 @@ export const insideLabel = "Inside the meat (Pip)";
 export const feedbackToneWord = { good: "Result", close: "Close", off: "Try again" } as const;
 
 export const ribsText = {
-  intro: "Ribs stall around 150–170°F, often for an hour or more. Pick how you'll push through.",
+  intro: "Ribs stall around 150–170°F. A wrap changes how long.",
   needWrap: "Pick a wrap first: foil, paper or none.",
   chartIdle: "Dashed line: the plan. The solid curve draws as the ribs cook.",
   chartRepeat: "Dotted line: your last cook. The solid curve draws as the ribs cook.",
@@ -22,19 +28,18 @@ export const ribsText = {
 };
 
 export const triTipText = {
-  intro: "Smoke at 225°F, then a hard sear. When do you pull it?",
+  intro: "Goal: medium-rare, 130–135°F after the sear.",
   needPull: "Pick a pull temperature first.",
-  climbing: "Low and slow. The sear comes after.",
   sear: "After the pull: tent it while the grill heats to 450–500°F, then sear 1–2 min a side.",
   chartDone: "The dotted tail after the pull is the sear and rest: carryover.",
   grillLabel: "Pellet grill with the lid open, a tri-tip on the grate, and Pip the thermometer on the hopper with his probes in the thickest part",
   idleLabel: "Pellet grill preheating with the lid open and an empty grate; Pip the thermometer waits on the hopper with his probes coiled",
-  target: "Goal: medium-rare, 130–135°F after the sear",
   usda: "USDA: 145°F + 3-min rest for whole beef; medium-rare is below that.",
 };
 
 export const wingsText = {
-  intro: "Same wings, same 175°F. Only the heat plan changes. Try both.",
+  intro: "Low the whole way is picked. Cook it, then cook the other plan.",
+  plans: { low: "Low the whole way", "low-then-hot": "Low, then hot" } satisfies Record<WingPlanId, string>,
   climbing: "Smoking low first. Raw meat takes smoke best.",
   heatingUp: "Climbing to 425°F. A pellet grill takes a few minutes to get there.",
   hot: "Grill's up to 425°F. That's what renders the skin.",
@@ -42,4 +47,127 @@ export const wingsText = {
   chartRepeat: "Dotted line: your last cook. Both plans pull at 175°F.",
   grillLabel: "Pellet grill with the lid open, party wings on the grate, and Pip the thermometer on the hopper with his probes in the biggest pieces",
   idleLabel: "Pellet grill preheating with the lid open and an empty grate; Pip the thermometer waits on the hopper with his probes coiled",
+};
+
+/** What a guess became, shown first on the result card: what they guessed, what it was, and why. */
+export interface GuessOutcome {
+  guess: string;
+  actual: string;
+  cause: string;
+}
+
+/** The guess before a step's first cook. About the cook, never about the person: no right or wrong. */
+export const guessText = {
+  /** Pip, while the question is up. */
+  pip: "One guess before it cooks.",
+  announce: (question: string) => `One guess before it cooks. ${question}`,
+  needGuess: "Pick a guess first. Any guess will do.",
+  cookIt: "Cook it",
+  plan: "Your plan",
+  change: "Change",
+  changeWhat: " the plan",
+  heading: "Your guess",
+  /** On the chart; the short form is for narrow charts. */
+  tag: "YOUR GUESS",
+  tagShort: "GUESS",
+};
+
+const WRAP_WORD = { foil: "foil", paper: "paper", none: "no wrap" } satisfies Record<WrapKind, string>;
+/** Foil seals; paper breathes a little, so some evaporation goes on. */
+const WRAP_DID = { foil: "stopped", paper: "slowed" } as const;
+const WRAP_NAME = { foil: "Foil", paper: "Paper", none: "No wrap" } satisfies Record<WrapKind, string>;
+
+export const wingsGuess = {
+  legend: "Which plan gives crisp skin?",
+  options: {
+    low: wingsText.plans.low,
+    "low-then-hot": wingsText.plans["low-then-hot"],
+    both: "Both the same",
+  } satisfies Record<WingsGuessId, string>,
+  summary: (plan: WingPlanId) => wingsText.plans[plan],
+  outcome(
+    guess: WingsGuessId,
+    cooked: { plan: WingPlanId; insideF: number; crisp: boolean; hotPitF: number },
+    /** Set once both plans have been cooked: the plans that came out crisp. */
+    crispOfBoth: WingPlanId[] | null,
+  ): GuessOutcome {
+    const said = guess === "both" ? "both plans" : wingsText.plans[guess].toLowerCase();
+    const inside = formatTemp(cooked.insideF);
+    if (crispOfBoth) {
+      const crisp =
+        crispOfBoth.length === 1
+          ? `Only ${wingsText.plans[crispOfBoth[0]!].toLowerCase()} came out crisp.`
+          : crispOfBoth.length
+            ? "Both came out crisp."
+            : "Neither came out crisp.";
+      return {
+        guess: `You guessed crisp skin from ${said}.`,
+        actual: `Both plans reached ${inside} inside. ${crisp}`,
+        cause: "Pit heat renders the skin. The internal temperature was the same.",
+      };
+    }
+    return {
+      guess: `You guessed crisp skin from ${said}.`,
+      actual: `${wingsText.plans[cooked.plan]}: ${inside} inside, ${cooked.crisp ? "crisp" : "soft"} skin.`,
+      cause: cooked.crisp
+        ? `The ${formatTemp(cooked.hotPitF)} pit rendered it. Cook the other plan to compare.`
+        : "The pit never got hot enough to render it. Cook the other plan to compare.",
+    };
+  },
+};
+
+export const ribsGuess = {
+  legend: (doneF: number) => `When will Pip read ${formatTemp(doneF)}?`,
+  option: (minutes: number) => formatDuration(minutes),
+  summary: (pitF: number, wrap: WrapKind) => `${WRAP_NAME[wrap]}, pit at ${formatTemp(pitF)}`,
+  chart: (minutes: number) => `Your guess, flagged on the time axis: ${formatDuration(minutes)}.`,
+  outcome(
+    guess: { minutes: number; pitF: number; wrap: WrapKind },
+    cook: {
+      pitF: number;
+      wrap: WrapKind;
+      doneF: number;
+      actualMinutes: number;
+      deltaMinutes: number;
+      close: boolean;
+      stallMinutes: number;
+      unwrappedStallMinutes: number;
+    },
+  ): GuessOutcome {
+    const sameCook = guess.pitF === cook.pitF && guess.wrap === cook.wrap;
+    const off = formatDuration(Math.abs(cook.deltaMinutes));
+    const against = cook.close
+      ? ", about when you guessed"
+      : `, ${off} ${cook.deltaMinutes < 0 ? "sooner" : "later"} than that`;
+    return {
+      guess: sameCook
+        ? `You guessed ${formatDuration(guess.minutes)}.`
+        : `Your first guess was ${formatDuration(guess.minutes)}, for ${WRAP_WORD[guess.wrap]} at ${formatTemp(guess.pitF)}.`,
+      actual: `${sameCook ? "Pip" : "This time Pip"} read ${formatTemp(cook.doneF)} at ${formatDuration(cook.actualMinutes)}${against}.`,
+      cause:
+        cook.wrap === "none"
+          ? `With no wrap the ribs sweated through the whole stall: ${formatDuration(cook.stallMinutes)}.`
+          : `The ${cook.wrap} ${WRAP_DID[cook.wrap]} the sweating, so the stall lasted ${formatDuration(cook.stallMinutes)}, not ${formatDuration(cook.unwrappedStallMinutes)}.`,
+    };
+  },
+};
+
+export const triTipGuess = {
+  legend: "After the sear and rest, it ends",
+  option: (id: TriTipGuessId, riseF: number) => (id === "same" ? "The same" : `${riseF}°F higher`),
+  summary: (pullF: number) => `Pull at ${formatTemp(pullF)}`,
+  mark: (endF: number) => `Your guess ${formatTemp(endF)}`,
+  markShort: (endF: number) => `Guess ${formatTemp(endF)}`,
+  chart: (endF: number) => `Your guess, ticked on the chart: it ends at ${formatTemp(endF)}.`,
+  outcome(guess: { id: TriTipGuessId; riseF: number }, cook: { pullF: number; finalF: number }): GuessOutcome {
+    const rise = Math.round(cook.finalF - cook.pullF);
+    return {
+      guess:
+        guess.id === "same"
+          ? `You guessed it would stay near ${formatTemp(cook.pullF)}.`
+          : `You guessed ${guess.riseF}°F higher: ${formatTemp(cook.pullF + guess.riseF)}.`,
+      actual: `It ended at ${formatTemp(cook.finalF)}, ${rise}°F above the pull.`,
+      cause: "The sear and the rest keep cooking it off the grill. That is carryover.",
+    };
+  },
 };

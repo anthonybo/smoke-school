@@ -4,67 +4,54 @@ import { useState } from "react";
 import { PelletGrill } from "@/components/illustrations/PelletGrill";
 import { TriTipOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
-import { triTipText } from "@/content/cooks";
+import { triTipGuess, triTipText } from "@/content/cooks";
 import type { StepId } from "@/content/steps";
 import { CookData } from "@/features/simulator/CookData";
 import { CookFeedback } from "@/features/simulator/CookFeedback";
 import { CookStage } from "@/features/simulator/CookStage";
 import { CookTimeline } from "@/features/simulator/CookTimeline";
+import { GuessPanel } from "@/features/simulator/GuessPanel";
 import { GuideBubble } from "@/features/simulator/GuideBubble";
 import { PitController } from "@/features/simulator/PitController";
-import { useCookPlayback } from "@/features/simulator/use-cook-playback";
+import { usePredictedCook } from "@/features/simulator/use-predicted-cook";
 import { useTutorial } from "@/features/tutorial/tutorial-context";
 import { CUTS } from "@/lib/sim/cuts";
-import { evaluateTriTip, type Feedback } from "@/lib/sim/evaluate";
+import { evaluateTriTip } from "@/lib/sim/evaluate";
+import { type TriTipGuessId, triTipGuessOptions } from "@/lib/sim/guess";
 import { simulateCook } from "@/lib/sim/model";
 import { TRI_TIP_METHOD_PULL_F, TRI_TIP_PIT_F, TRI_TIP_PULL_OPTIONS, TRI_TIP_SEAR_PIT_F, triTipPlan } from "@/lib/sim/plans";
-import type { CookResult } from "@/lib/sim/types";
 
 const cut = CUTS["tri-tip"];
 type PullOption = `${(typeof TRI_TIP_PULL_OPTIONS)[number]}`;
 
 export function TriTipStep({ stepId }: { stepId: StepId }) {
-  const { complete, announce, guideHidden } = useTutorial();
+  const { guideHidden, note } = useTutorial();
   const [pull, setPull] = useState<PullOption | null>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [ghost, setGhost] = useState<CookResult | null>(null);
-  const [nudge, setNudge] = useState<string | null>(null);
-  const { result, index, sample, status, play, clear } = useCookPlayback((r, offScreen) => {
-    const fb = evaluateTriTip(cut, r);
-    setFeedback(fb);
-    complete(stepId);
-    if (!offScreen) announce(`Cook finished: ${fb.verdict}. ${fb.what}`);
+  const pullF = pull ? Number(pull) : null;
+  const forecast = simulateCook(cut, triTipPlan(pullF ?? TRI_TIP_METHOD_PULL_F));
+  // The guess is relative to the pull ("10°F higher"), so it holds for any later pull.
+  const { planRef, guessRef, ...cook } = usePredictedCook<{ value: TriTipGuessId; riseF: number }>({
+    stepId,
+    cook: pullF === null ? null : forecast,
+    needDecision: triTipText.needPull,
+    question: `${triTipGuess.legend}…`,
+    evaluate: (r) => evaluateTriTip(cut, r),
+    outcome: (g, r) => triTipGuess.outcome({ id: g.value, riseF: g.riseF }, { pullF: r.pulledAtF, finalF: r.finalCoreF }),
+    onCooked: (r) => note({ triTip: r.pulledAtF }),
   });
-
-  // A new decision after a finished cook: back to "ready", keeping the old run as the dotted "Last cook" line.
-  function rearm() {
-    if (status !== "done" || !result) return;
-    setGhost(result);
-    setFeedback(null);
-    clear();
-  }
-
-  function start() {
-    if (!pull) {
-      setNudge(triTipText.needPull);
-      announce(triTipText.needPull);
-      return;
-    }
-    setNudge(null);
-    if (result) setGhost(result);
-    setFeedback(null);
-    announce("Cook started.");
-    play(simulateCook(cut, triTipPlan(Number(pull))));
-  }
+  const { result, index, sample, status, feedback, ghost, guess } = cook;
+  const guessOptions = pullF === null ? [] : triTipGuessOptions(cut, pullF);
+  const guessEndF = guess && pullF !== null ? pullF + guess.riseF : null;
 
   const done = status === "done" && result;
-  const bubble =
-    nudge ?? (done && feedback ? feedback.pip : status === "running" ? triTipText.climbing : triTipText.intro);
+  // Least guided of the three: Pip states the goal, then explains once the cook is over.
+  const bubble = cook.prompt ?? (done && feedback ? feedback.pip : triTipText.intro);
 
   return (
     <CookStage
       status={status}
-      onStart={start}
+      startLabel={cook.startLabel}
+      onStart={cook.start}
       grill={
         <PelletGrill
           label={status === "idle" ? triTipText.idleLabel : triTipText.grillLabel}
@@ -80,28 +67,44 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
       controller={<PitController value={done ? TRI_TIP_SEAR_PIT_F : TRI_TIP_PIT_F} options={[TRI_TIP_PIT_F]} />}
       bubble={<GuideBubble text={bubble} />}
       decision={
-        <div className="flex flex-col gap-3">
-          <p className="paper px-3 py-1 text-sm font-extrabold">{triTipText.target}</p>
-          <PictureChoice<PullOption>
-            legend="Pull it at"
-            size="compact"
-            value={pull}
-            onChange={(v) => {
-              setPull(v);
-              rearm();
-              setNudge(null);
-            }}
-            disabled={status === "running"}
-            options={TRI_TIP_PULL_OPTIONS.map((t) => ({ value: `${t}` as PullOption, label: `${t}°F` }))}
+        cook.stage === "guess" && pullF !== null ? (
+          <GuessPanel<TriTipGuessId>
+            summary={triTipGuess.summary(pullF)}
+            onChange={cook.change}
+            legend={triTipGuess.legend}
+            options={guessOptions.map((o) => ({ value: o.value, label: triTipGuess.option(o.value, o.riseF), hint: `${o.endF}°F` }))}
+            value={guess?.value ?? null}
+            onPick={(value) => cook.pick({ value, riseF: guessOptions.find((o) => o.value === value)!.riseF })}
+            locked={status === "running"}
+            guessRef={guessRef}
           />
-        </div>
+        ) : (
+          <div ref={planRef} className="min-w-0">
+            <PictureChoice<PullOption>
+              legend="Pull it at"
+              size="compact"
+              value={pull}
+              onChange={(v) => {
+                setPull(v);
+                cook.decided();
+              }}
+              disabled={status === "running"}
+              options={TRI_TIP_PULL_OPTIONS.map((t) => ({ value: `${t}` as PullOption, label: `${t}°F` }))}
+            />
+          </div>
+        )
       }
       timeline={
         <CookTimeline
           result={result}
           index={index}
           ghost={ghost}
-          forecast={simulateCook(cut, triTipPlan(pull ? Number(pull) : TRI_TIP_METHOD_PULL_F))}
+          forecast={forecast}
+          guess={
+            guessEndF === null
+              ? null
+              : { kind: "temp", tempF: guessEndF, label: triTipGuess.mark(guessEndF), short: triTipGuess.markShort(guessEndF), text: triTipGuess.chart(guessEndF) }
+          }
           axisMinutes={120}
           maxTempF={170}
           marks={[
@@ -128,7 +131,7 @@ export function TriTipStep({ stepId }: { stepId: StepId }) {
           </p>
         )
       }
-      feedback={done && feedback ? <CookFeedback feedback={feedback} step={stepId} /> : null}
+      feedback={done && feedback ? <CookFeedback feedback={feedback} guess={cook.guessOutcome} step={stepId} /> : null}
     />
   );
 }

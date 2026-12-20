@@ -3,13 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowIcon } from "@/components/ui/Icons";
-import { feedbackToneWord } from "@/content/cooks";
+import { type GuessOutcome, feedbackToneWord, guessText } from "@/content/cooks";
 import { STEPS, stepIndex, type StepId } from "@/content/steps";
 import { useReducedMotion } from "@/lib/a11y/use-reduced-motion";
 import type { Feedback } from "@/lib/sim/evaluate";
 
-/** What happened, why, what to try next. The stamp's word carries the tone, never colour alone. */
-export function CookFeedback({ feedback, step }: { feedback: Feedback; step: StepId }) {
+interface Props {
+  feedback: Feedback;
+  step: StepId;
+  /** The learner's guess against this cook; it leads, so the result is read against it. */
+  guess?: GuessOutcome | null;
+}
+
+/** Your guess, what happened, why, what to try next. The stamp's word carries the tone, never colour alone. */
+export function CookFeedback({ feedback, step, guess }: Props) {
   const next = STEPS[stepIndex(step) + 1];
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
@@ -26,7 +33,15 @@ export function CookFeedback({ feedback, step }: { feedback: Feedback; step: Ste
       <h2 id="result-heading" className="font-display mt-2 text-3xl uppercase">
         {feedback.verdict}
       </h2>
-      <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+      <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-3">
+        {guess ? (
+          <div className="border-ink border-b-[3px] border-dashed pb-2 sm:col-span-3">
+            <dt className="font-display text-xl uppercase">{guessText.heading}</dt>
+            <dd>
+              {guess.guess} {guess.actual} {guess.cause}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="font-extrabold">What happened</dt>
           <dd>{feedback.what}</dd>
