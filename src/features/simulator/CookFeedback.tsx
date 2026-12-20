@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { ArrowIcon } from "@/components/ui/Icons";
+import { feedbackToneWord } from "@/content/cooks";
+import { STEPS, stepIndex, type StepId } from "@/content/steps";
+import { useReducedMotion } from "@/lib/a11y/use-reduced-motion";
+import type { Feedback } from "@/lib/sim/evaluate";
+
+/** What happened, why, what to try next. The stamp's word carries the tone, never colour alone. */
+export function CookFeedback({ feedback, step }: { feedback: Feedback; step: StepId }) {
+  const next = STEPS[stepIndex(step) + 1];
+  const ref = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  // It appears when a cook ends, often below the fold: bring it into view, without moving focus.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per result
+  }, [feedback]);
+  return (
+    <section ref={ref} aria-labelledby="result-heading" className="paper toner-shadow relative scroll-mb-4 p-5">
+      <p className="bg-ink text-flyer font-display absolute -top-4 left-4 -rotate-2 px-3 py-0.5 text-lg uppercase">
+        {feedbackToneWord[feedback.tone]}
+      </p>
+      <h2 id="result-heading" className="font-display mt-2 text-3xl uppercase">
+        {feedback.verdict}
+      </h2>
+      <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+        <div>
+          <dt className="font-extrabold">What happened</dt>
+          <dd>{feedback.what}</dd>
+        </div>
+        <div>
+          <dt className="font-extrabold">Why</dt>
+          <dd>{feedback.why}</dd>
+        </div>
+        <div>
+          <dt className="font-extrabold">Try next</dt>
+          <dd>{feedback.next}</dd>
+        </div>
+      </dl>
+      {/* Scrolling the result into view can push the step row below the fold: the way on stays here. */}
+      {next ? (
+        <p className="mt-4 flex justify-end">
+          <Link
+            href={`/learn/${next.id}`}
+            prefetch
+            className="bg-ink text-flyer font-display border-ink flex min-h-12 items-center gap-2 border-4 px-4 py-2 text-xl uppercase"
+          >
+            On to {next.short}
+            <ArrowIcon dir="right" />
+          </Link>
+        </p>
+      ) : null}
+    </section>
+  );
+}
