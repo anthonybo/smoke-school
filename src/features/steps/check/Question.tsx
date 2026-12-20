@@ -20,7 +20,7 @@ export function Question({ index, q, value, onAnswer }: Props) {
   return (
     <fieldset className="paper h-full min-w-0 p-4 sm:p-5">
       <legend className="sr-only">
-        Question {index + 1}, {q.cut}: {q.prompt}
+        {quizText.question(index + 1, q.cut, q.prompt)}
       </legend>
       <div aria-hidden="true">
         <p className="flex items-center gap-3">

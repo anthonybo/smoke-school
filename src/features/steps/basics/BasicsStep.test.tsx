@@ -72,7 +72,7 @@ describe("BasicsStep", () => {
     await renderStep();
     const pit = tab("Pit temperature");
     expect(pit).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Pit temperature (read)");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Pit temperature");
     pit.focus();
     fireEvent.keyDown(pit, { key: "ArrowRight" });
     const internal = tab("Internal temperature");

@@ -12,6 +12,8 @@ interface Props {
   seen: readonly TermId[];
   onOpen: (id: TermId) => void;
   guessMade: boolean;
+  /** The card under the tabs, so the step can tell when it has been on screen. */
+  cardRef: React.Ref<HTMLDivElement>;
 }
 
 /**
@@ -19,7 +21,7 @@ interface Props {
  * instead of four accordions: the reading stays in one place, and the ticks show how little is left.
  * Tabs pattern: arrow keys move and open, Tab goes from the open tab to its card.
  */
-export function TermTabs({ open, seen, onOpen, guessMade }: Props) {
+export function TermTabs({ open, seen, onOpen, guessMade, cardRef }: Props) {
   const id = useId();
   const tabs = useRef<Partial<Record<TermId, HTMLButtonElement | null>>>({});
   const openIndex = TERMS.findIndex((t) => t.id === open);
@@ -72,6 +74,8 @@ export function TermTabs({ open, seen, onOpen, guessMade }: Props) {
                       aria-label={read ? `${t.term} (${basicsText.readMark})` : t.term}
                       tabIndex={selected ? 0 : -1}
                       onClick={() => onOpen(t.id)}
+                      // Reaching the open word by keyboard counts as opening it, like a tap does.
+                      onFocus={selected ? () => onOpen(t.id) : undefined}
                       onKeyDown={(e) => onKeyDown(e, index)}
                       className={[
                         "border-ink relative flex min-h-13 min-w-0 items-center border-[3px] px-2.5 pt-3 pb-1 text-left",
@@ -90,17 +94,21 @@ export function TermTabs({ open, seen, onOpen, guessMade }: Props) {
           ))}
         </div>
         <div
+          ref={cardRef}
           role="tabpanel"
           id={`${id}-panel`}
-          aria-labelledby={`${id}-tab-${term.id}`}
+          aria-labelledby={`${id}-heading`}
           tabIndex={0}
           className="paper toner-shadow -mt-[3px] flex flex-col gap-2 px-4 pt-3 pb-3"
         >
-          <h3 className="font-display text-2xl uppercase">{term.term}</h3>
+          <h3 id={`${id}-heading`} className="font-display text-2xl uppercase">
+            {term.term}
+          </h3>
           {/* Stacked in a narrow column; side by side where the card is wide (tablets). */}
           <div className="flex flex-col gap-2 sm:max-lg:flex-row sm:max-lg:items-end sm:max-lg:gap-8">
             <p className="text-lg leading-snug sm:max-lg:flex-1 sm:max-lg:self-start">{term.body}</p>
-            <div className="w-full max-w-[16rem] pt-1 sm:max-lg:w-[16rem] sm:max-lg:shrink-0">
+            {/* Smaller on a short laptop screen, where the longest card would push the step row off the bottom. */}
+            <div className="w-full max-w-[16rem] pt-1 sm:max-lg:w-[16rem] sm:max-lg:shrink-0 short-xl:max-w-[9rem] short-xl:pt-0">
               <MiniCurve kind={term.id} />
             </div>
           </div>

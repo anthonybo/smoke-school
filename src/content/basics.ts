@@ -18,9 +18,15 @@ export const BASICS_GRILL = { pitF: 250, pipF: 160 };
 /** Low-and-slow pit range, °F (docs/research/method.md: sources run 225–275°F). */
 export const LOW_AND_SLOW_F = [225, 275] as const;
 
+/**
+ * The opening guess; the last step repeats it and answers it. The answer there comes from the pit
+ * settings and wraps the ribs step offers, so the question names exactly those two things.
+ */
+export const openingQuestion = "Same ribs. Two pit settings, two wraps. How far apart can they finish?";
+
 export const basicsText = {
   guessHeading: "First, a guess",
-  guessLegend: "Two cooks, one 5-hour rib recipe. How far apart can they finish?",
+  guessLegend: openingQuestion,
   /** Pip before the guess, and after it. Neither says what the answer is: the last step does. */
   pipBeforeGuess: "Just a guess for now.",
   pipAfterGuess: "Noted. Your cooks settle it at the end.",
@@ -80,7 +86,6 @@ export const TERMS: Term[] = [
 /** Words drawn inside the small term figures (decorative: each repeats what the text beside it says). */
 export const figureText = {
   lowAndSlow: "LOW AND SLOW",
-  thisGrill: "This grill",
   done: "DONE",
   inside: "Inside the meat",
   stall: "STALL",

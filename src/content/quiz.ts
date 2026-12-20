@@ -4,8 +4,8 @@ import { CUTS } from "@/lib/sim/cuts";
 import { formatDuration, formatTemp } from "@/lib/sim/format";
 import {
   RIBS_DONE_F,
+  RIBS_UNWRAP_BY_F,
   RIBS_WRAP_AT_F,
-  RIBS_WRAP_MINUTES,
   TRI_TIP_METHOD_PULL_F,
   TRI_TIP_PIT_F,
   TRI_TIP_SEAR_PIT_F,
@@ -18,6 +18,7 @@ import {
 import { RIBS_LESSON, triTipAfterWait, triTipCarryoverF } from "@/lib/sim/review";
 import type { CutId, WrapKind } from "@/lib/sim/types";
 import type { OpeningGuess } from "@/lib/progress/types";
+import { openingQuestion } from "./basics";
 
 export interface QuizOption {
   id: string;
@@ -117,22 +118,22 @@ export const QUESTIONS: QuizQuestion[] = [
   {
     id: "skin",
     cut: "Wings",
-    prompt: `Wings at ${formatTemp(WINGS_LOW_F)} the whole way. The probe reads ${formatTemp(CUTS.wings.targets.safeF)}, but the skin is rubbery. What now?`,
+    prompt: `Last time, wings at ${formatTemp(WINGS_LOW_F)} the whole way reached ${formatTemp(WINGS_PULL_F)} with rubbery skin. What do you change?`,
     options: [
       {
         id: "hot",
-        label: `Raise the grill to ${formatTemp(WINGS_HOT_F)} and pull at ${formatTemp(WINGS_PULL_F)}`,
-        explain: `High heat renders the fat under the skin. ${formatTemp(WINGS_PULL_F)} is the texture target; ${formatTemp(CUTS.wings.targets.safeF)} was only the safe minimum.`,
+        label: `Raise the grill to ${formatTemp(WINGS_HOT_F)} after ${WINGS_SWITCH_MINUTE} minutes`,
+        explain: `High pit heat renders the fat under the skin. Inside, they still finish at ${formatTemp(WINGS_PULL_F)}.`,
       },
       {
-        id: "serve",
-        label: `Serve them. ${formatTemp(CUTS.wings.targets.safeF)} is the number`,
-        explain: `Safe to eat, yes. But ${formatTemp(CUTS.wings.targets.safeF)} is the safety number. The skin needs high heat to render, so it stays rubbery.`,
+        id: "later",
+        label: `Same heat, pull later, at ${formatTemp(WINGS_PULL_F + 15)}`,
+        explain: `Hotter inside, same rubbery skin. The pit never got hot enough to render it.`,
       },
       {
         id: "longer",
-        label: `Leave them at ${formatTemp(WINGS_LOW_F)} until ${formatTemp(WINGS_PULL_F)}`,
-        explain: `They reach ${formatTemp(WINGS_PULL_F)} and the skin is still rubbery. Low heat alone doesn't render it.`,
+        label: "Same heat, start an hour earlier",
+        explain: `The probe still decides when they come off, and the skin is the same. Pit heat renders skin; minutes don't.`,
       },
     ],
     answer: "hot",
@@ -153,17 +154,20 @@ export const quizText = {
   /** The tag in front of an option's explanation: about the cook, not the person. */
   tag: { best: "This works", other: "What would happen" },
   count: (answered: number, total: number) => `${answered} of ${total} answered`,
-  pip: "Answer all four and I'll lay your three cooks side by side.",
+  // "The cooks", not "your cooks": a learner can reach this step having skipped some. Each chart below
+  // says whether it is theirs or the lesson's plan.
+  pip: "Answer all four and I'll lay three cooks side by side.",
   /** Pip's closing line, by how many answers match the method. */
   closing: (best: number, total: number) =>
     best === total
-      ? "Four calls, and the probe made every one. Your cooks are below."
-      : `${total - best} worth another look: the why is under each. Your cooks are below.`,
-  revealed: "All four answered. Your first guess, your three cooks and a card to keep are below.",
+      ? "Four calls, and the probe made every one. The cooks are below."
+      : `${total - best} worth another look: the why is under each. The cooks are below.`,
+  revealed: "All four answered. The opening question, three cooks and a card to keep are below.",
+  question: (n: number, cut: string, prompt: string) => `Question ${n}, ${cut}: ${prompt}`,
 
   guess: {
-    title: "Back to your first guess",
-    question: "Two cooks follow the same 5-hour rib recipe. How far apart can they finish?",
+    title: "Back to the opening question",
+    question: openingQuestion,
     guessed: (guess: OpeningGuess) => `You guessed ${GUESS_WORDS[guess]}.`,
     answerLabel: "In this simulator",
     apart: (minutes: number) => `${formatDuration(minutes)} apart`,
@@ -210,7 +214,7 @@ export const quizText = {
       },
       {
         cut: CUT_WORDS.ribs,
-        pit: `${formatTemp(RIBS_LESSON.pitF)}. Wrap in foil at ${formatTemp(RIBS_WRAP_AT_F)} for about ${formatDuration(RIBS_WRAP_MINUTES).replace(" ", "\u00a0")}`,
+        pit: `${formatTemp(RIBS_LESSON.pitF)}. Wrap in foil at ${formatTemp(RIBS_WRAP_AT_F)}, unwrap by ${formatTemp(RIBS_UNWRAP_BY_F)}`,
         pull: `About ${formatTemp(RIBS_DONE_F)} between the bones`,
         done: "The rack bends and cracks",
       },

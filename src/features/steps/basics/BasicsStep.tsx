@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PelletGrill, type GrillHighlight } from "@/components/illustrations/PelletGrill";
 import { RibsOnGrate } from "@/components/illustrations/meats";
 import { PictureChoice } from "@/components/ui/PictureChoice";
@@ -24,8 +24,10 @@ const FIRST_TERM = ALL_TERMS[0]!;
 export function BasicsStep({ stepId }: { stepId: StepId }) {
   const { complete, completed, announce, guideHidden, notes, note } = useTutorial();
   // The first word is already open: one fewer thing to tap, and it shows what the other three will do.
+  // It counts as read only once its card has been on screen (on a phone the card starts below the fold).
   const [open, setOpen] = useState<TermId>(FIRST_TERM);
-  const [seen, setSeen] = useState<TermId[]>([FIRST_TERM]);
+  const [seen, setSeen] = useState<TermId[]>([]);
+  const cardRef = useRef<HTMLDivElement>(null);
   // The grill only points once the learner opens a word; before that the guess is the one thing asking for attention.
   const [pointing, setPointing] = useState(false);
   const guessHeading = useId();
@@ -44,6 +46,36 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
       announce(otherwise);
     }
   }
+
+  // The observer below is set up once; it reads the current state through this.
+  const latest = useRef({ open, seen, opening, finishIfDone });
+  useEffect(() => {
+    latest.current = { open, seen, opening, finishIfDone };
+  });
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const onScreen = () => {
+      const now = latest.current;
+      const nowSeen = markSeen(now.seen, now.open);
+      if (nowSeen.length !== now.seen.length) setSeen(nowSeen);
+      now.finishIfDone(now.opening, nowSeen);
+    };
+    if (!("IntersectionObserver" in window)) {
+      onScreen();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        onScreen();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   function guess(value: OpeningGuess) {
     note({ opening: value });
@@ -65,13 +97,11 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
         <h2 id={guessHeading} className="bg-ink text-flyer font-display self-start px-3 py-1 text-xl tracking-wider uppercase">
           {basicsText.guessHeading}
         </h2>
-        {/* The tiles' own style is for short numbers. Here: caps like every other Anton label on the flyer;
-            centred, because these labels wrap to one or two lines depending on the width; and padded so
-            the chosen tile's tick badge never sits on a word (it did at 320px). */}
-        <div className="uppercase [&_label]:justify-center [&_label]:py-4 xl:[&_label]:py-2">
+        {/* Caps, like every other Anton label on the flyer. */}
+        <div className="uppercase">
           <PictureChoice<OpeningGuess>
             legend={basicsText.guessLegend}
-            size="compact"
+            size="text"
             options={OPENING_OPTIONS}
             value={opening ?? null}
             onChange={guess}
@@ -91,7 +121,7 @@ export function BasicsStep({ stepId }: { stepId: StepId }) {
         />
       </div>
       <div className="min-w-0 lg:col-start-2 lg:row-start-2">
-        <TermTabs open={open} seen={shownSeen} onOpen={openTerm} guessMade={opening !== undefined} />
+        <TermTabs open={open} seen={shownSeen} onOpen={openTerm} guessMade={opening !== undefined} cardRef={cardRef} />
       </div>
     </div>
   );
