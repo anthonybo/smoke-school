@@ -76,8 +76,8 @@ different wrap or pull temperature costs one tap.
 
 ### An opening guess the lesson comes back to
 
-Basics starts with a question, before any vocabulary: *same ribs, two pit settings, two wraps; how far
-apart can they finish?* It is not graded there. The final step answers it with the simulator's own spread and
+Basics starts with a question, before any vocabulary: *the recipe says smoke for 5 hours; how far off
+can that be?* It is not graded there. The final step answers it with the simulator's own spread and
 shows where your rib cook sat in it.
 
 <p align="center">
@@ -248,10 +248,11 @@ docs/             brief, plan, architecture, sourced research, screenshots
   retrying slower. Cheap retries won.
 - **The guess itself is not saved.** Reload a cook step and it asks again. The opening guess and your
   cook choices are saved, because later steps need them.
-- **The opening question names what varies.** The model has no rack-to-rack or weather variation, so
-  two cooks of one fixed recipe would finish together. The three-hour spread comes from the pit setting
-  and the wrap, so the question asks about exactly those. An earlier wording ("one 5-hour recipe")
-  promised more than the model could show and was changed after review.
+- **The opening question is plain, and the answer says where it comes from.** It is asked before any
+  vocabulary, so it uses none. The model has no rack-to-rack or weather variation; its three-hour spread
+  comes from grill temperature and wrap, and the final step says so next to the numbers. Two earlier
+  wordings failed: one implied two cooks followed an identical recipe, the other used terms the learner
+  had not met.
 - **The method is the professional consensus from research, not personal numbers.** Where sources
   disagree it picks the most-cited option and notes the other
   ([docs/research/method.md](docs/research/method.md)).

@@ -19,10 +19,11 @@ export const BASICS_GRILL = { pitF: 250, pipF: 160 };
 export const LOW_AND_SLOW_F = [225, 275] as const;
 
 /**
- * The opening guess; the last step repeats it and answers it. The answer there comes from the pit
- * settings and wraps the ribs step offers, so the question names exactly those two things.
+ * The opening guess; the last step repeats it and answers it. Asked before any vocabulary, so it uses
+ * none: no "pit", no "wrap", no cut the learner hasn't met. The last step answers with rib cooks and
+ * says there what was changed between them (grill temperature and wrap).
  */
-export const openingQuestion = "Same ribs. Two pit settings, two wraps. How far apart can they finish?";
+export const openingQuestion = "The recipe says: smoke for 5 hours. How far off can that be?";
 
 export const basicsText = {
   guessHeading: "First, a guess",

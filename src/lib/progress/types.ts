@@ -13,7 +13,7 @@ export type OpeningGuess = (typeof OPENING_GUESSES)[number];
  * Choices only; the cooks themselves are re-simulated (the model is deterministic).
  */
 export interface Notes extends CookChoices {
-  /** Basics: "how far apart can two rib cooks finish?" */
+  /** Basics: "the recipe says 5 hours; how far off can that be?" */
   opening?: OpeningGuess;
 }
 

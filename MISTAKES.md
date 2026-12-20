@@ -118,5 +118,8 @@ whether the problem is solved.
   apart can they finish?" was answered with a 2 h 59 min spread that came from changing pit temperature
   and wrap, which one recipe fixes. **Measured:** wrap alone at one pit gives 28–53 minutes; same pit
   and wrap gives 0 (the model has no rack or weather variation). **Fix:** the question names what varies
-  ("Same ribs. Two pit settings, two wraps."). Check that a question's premise matches where its answer
+  ("Same ribs. Two pit settings, two wraps."). That wording failed too when I read it cold: it used words the
+  learner has not met yet, and ribs appear from nowhere on the first screen. Third wording: "The recipe
+  says: smoke for 5 hours. How far off can that be?", with the last step saying what changed between the
+  cooks. Check that a question's premise matches where its answer
   comes from before building the reveal.
