@@ -1,21 +1,89 @@
+import type { OpeningGuess } from "@/lib/progress/types";
+
 export type TermId = "pit" | "internal" | "stall" | "carryover";
+export type TermGroupId = "temperatures" | "surprises";
 
 export interface Term {
   id: TermId;
+  group: TermGroupId;
+  /** The word on its tab. Always part of `term`, so the tab's visible label is in its name (WCAG 2.5.3). */
+  tab: string;
+  /** The full term: the panel's heading and the tab's accessible name. */
   term: string;
   body: string;
 }
 
+/** What the drawn grill shows. The pit sits inside the low-and-slow range, Pip's reading inside the stall. */
+export const BASICS_GRILL = { pitF: 250, pipF: 160 };
+/** Low-and-slow pit range, °F (docs/research/method.md: sources run 225–275°F). */
+export const LOW_AND_SLOW_F = [225, 275] as const;
+
 export const basicsText = {
-  lead: "Smoking is cooking to temperature, not time. Two thermometers, two surprises.",
-  pip: "Tap a word. I'll point at it.",
-  allDone: "That's the vocabulary. Now let's cook.",
+  guessHeading: "First, a guess",
+  guessLegend: "Two cooks, one 5-hour rib recipe. How far apart can they finish?",
+  /** Pip before the guess, and after it. Neither says what the answer is: the last step does. */
+  pipBeforeGuess: "Just a guess for now.",
+  pipAfterGuess: "Noted. Your cooks settle it at the end.",
+  wordsHeading: "Then four words",
+  read: (n: number, total: number) => `${n} of ${total} read.`,
+  readMark: "read",
+  /** After the count, once all four are read. */
+  guessLeft: "The guess is still open.",
+  nowCook: "Now we cook.",
+  /** Announced when the step is finished. */
+  allDone: "That's the basics. Now we cook.",
   grillLabel: "Pellet grill with the lid open, ribs on the grate, the pit temperature on the controller, and Pip the probe in the ribs showing their internal temperature",
 };
 
-export const TERMS: Term[] = [
-  { id: "pit", term: "Pit temperature", body: "The air inside the grill. You set it on the controller. Low and slow is 225–275°F." },
-  { id: "internal", term: "Internal temperature", body: "The middle of the meat, read by a probe in the thickest part. This tells you when it's done." },
-  { id: "stall", term: "The stall", body: "Ribs can sit flat around 150–170°F for an hour or more: the surface sweats and cools itself. A wrap pushes through." },
-  { id: "carryover", term: "Carryover", body: "Meat keeps rising after you pull it. On a big cut, a hot sear and rest can add 10–20°F, so pull it early. Small things like wings barely rise: pull them at the target." },
+export const OPENING_OPTIONS: { value: OpeningGuess; label: string }[] = [
+  { value: "minutes", label: "A few minutes" },
+  { value: "half-hour", label: "Half an hour" },
+  { value: "hour-plus", label: "An hour or more" },
 ];
+
+export const TERM_GROUPS: { id: TermGroupId; label: string }[] = [
+  { id: "temperatures", label: "Two temperatures" },
+  { id: "surprises", label: "Two surprises" },
+];
+
+export const TERMS: Term[] = [
+  {
+    id: "pit",
+    group: "temperatures",
+    tab: "Pit",
+    term: "Pit temperature",
+    body: `The air inside the grill. You set it on the controller: ${LOW_AND_SLOW_F[0]}–${LOW_AND_SLOW_F[1]}°F is low and slow.`,
+  },
+  {
+    id: "internal",
+    group: "temperatures",
+    tab: "Internal",
+    term: "Internal temperature",
+    body: "The middle of the meat, read by a probe in the thickest part. This number says when it's done.",
+  },
+  {
+    id: "stall",
+    group: "surprises",
+    tab: "Stall",
+    term: "The stall",
+    body: "Around 150–170°F ribs can sit flat for an hour or more: the surface sweats and cools itself. A wrap pushes through.",
+  },
+  {
+    id: "carryover",
+    group: "surprises",
+    tab: "Carryover",
+    term: "Carryover",
+    body: "Meat keeps heating after you pull it. A hot sear and rest add 10–20°F to a big cut, so pull it early. Wings barely rise: pull them at the target.",
+  },
+];
+
+/** Words drawn inside the small term figures (decorative: each repeats what the text beside it says). */
+export const figureText = {
+  lowAndSlow: "LOW AND SLOW",
+  thisGrill: "This grill",
+  done: "DONE",
+  inside: "Inside the meat",
+  stall: "STALL",
+  pull: "Pull",
+  carryover: "+ carryover",
+};
