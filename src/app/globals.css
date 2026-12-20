@@ -268,3 +268,58 @@ svg [class*="animate-"] {
   }
 }
 
+
+/* ===== Print: the card to keep (final step) ==========================================================
+   Printing a page that shows `.keep-card` prints only that card: black on white, one page. Everything
+   that neither is the card nor contains it is removed, and the card's ancestors lose their flyer dressing.
+   Pages without the card print as usual. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html:has(.keep-card),
+  html:has(.keep-card) body {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+  html:has(.keep-card) body *:not(.keep-card):not(.keep-card *):not(:has(.keep-card)) {
+    display: none !important;
+  }
+  html:has(.keep-card) body *:has(.keep-card) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    rotate: none !important;
+    transform: none !important;
+  }
+  .keep-card {
+    border: 2pt solid #000 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    padding: 9mm !important;
+    break-inside: avoid;
+  }
+  .keep-card * {
+    border-color: #000 !important;
+    color: #000 !important;
+  }
+  /* Three columns on paper whatever the screen was, so a phone prints the same one-page card. */
+  .keep-card .keep-card-cuts {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+  }
+  .keep-card .keep-card-cuts > * {
+    padding: 3mm 4mm 0 !important;
+    border-left: 2pt solid #000 !important;
+  }
+  .keep-card .keep-card-cuts > *:first-child {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+  }
+}
